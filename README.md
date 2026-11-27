@@ -8,7 +8,7 @@ Every 8 years Earth makes 8 orbits and Venus 13: they meet 5 times, and Venus dr
 Part of the **Ametista Waves** plugins — [ametistawaves.com](https://ametistawaves.com/)
 
 ## Controls
-
+| | |
 |---|---|
 | SPEED | days per second (default 40 days/s: one 8-year cycle ≈ 73 s) |
 | MODE button | melody mode: Star · Distance · Zodiac · Lines · 13 : 8 (shown in the small screen) |
@@ -17,14 +17,14 @@ Part of the **Ametista Waves** plugins — [ametistawaves.com](https://ametistaw
 | SPREAD | shape of NEAR: a sharp peak at the meetings ↔ a broad swell |
 
 ## Inputs
-
+| | |
 |---|---|
 | CV | speed, 1 V/oct |
 | RESET | restart from a meeting (star pointing up) |
 | V/OCT | transposes NOTE and the DRONE |
 
 ## Outputs
-
+| | |
 |---|---|
 | DRONE L / R | stereo drone: Earth 136.10 Hz + Venus 221.23 Hz (Cousto), chorus, sub, breathing filter; Venus opens and grows when close, blooms at every meeting, bends down while retrograde |
 | X / Y | position of Venus (±5 V × DEPTH) — patch into a scope in X/Y mode to see the rose |
