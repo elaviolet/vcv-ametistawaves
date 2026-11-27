@@ -1,0 +1,12 @@
+# build output
+build/
+dist/
+plugin.dylib
+plugin.so
+plugin.dll
+*.vcvplugin
+# copied from shared/ at build time
+res/components/
+res/fonts/
+# macOS
+.DS_Store
