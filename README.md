@@ -40,5 +40,8 @@ With the [Rack SDK 2](https://vcvrack.com/manual/PluginDevelopmentTutorial):
 make RACK_DIR=<path to Rack-SDK> install
 ```
 
+## Support
+If you enjoy Venus Rose, you can support my work ✦ [ko-fi.com/ametistawaves](https://ko-fi.com/ametistawaves)
+
 ## License
 [GNU GPL v3.0 or later](LICENSE)
