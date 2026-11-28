@@ -25,7 +25,7 @@ struct VenusRose : Module {
 	enum OutputId {
 		X_OUTPUT, Y_OUTPUT, NEAR_OUTPUT,
 		NOTE_OUTPUT, GATE_OUTPUT,
-		MEET_OUTPUT, EVE_OUTPUT, RETRO_OUTPUT, DRONE_L_OUTPUT, DRONE_R_OUTPUT,
+		MEET_OUTPUT, MORN_OUTPUT, RETRO_OUTPUT, DRONE_L_OUTPUT, DRONE_R_OUTPUT,
 		OUTPUTS_LEN
 	};
 	enum LightId { LIGHTS_LEN };
@@ -57,7 +57,7 @@ struct VenusRose : Module {
 	dsp::TBiquadFilter<float> droneFilter[2];
 	int filterCounter = 0;
 	float breathPhase = 0.f;
-	float venusBendCents = 0.f;   // −50 cents while Venus is retrograde (as in the web page)
+	float venusBendCents = 0.f;   // −50 cents while Venus is retrograde
 	float nearSmooth = 0.f;
 
 	// shared with the display (written on the audio thread, read on the UI thread)
@@ -78,15 +78,15 @@ struct VenusRose : Module {
 	VenusRose() {
 		config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
 		// value = log2 of the cycle frequency; one cycle = 8 years
-		// value = log2 of the 8-year cycles per second; shown as days per second like the web page
-		// default 40 days/s = the web page (one 8-year cycle ≈ 73 s); max ≈ 47 000 days/s (16 cycles/s, still a modulation)
+		// value = log2 of the 8-year cycles per second; shown as days per second
+		// default 40 days/s (one 8-year cycle ≈ 73 s); max ≈ 47 000 days/s (16 cycles/s, still a modulation)
 		configParam(RATE_PARAM, -10.f, 4.f, std::log2(40.f / 2922.f), "Speed", " days/s", 2.f, 2922.f);
 		configParam(SPREAD_PARAM, 0.f, 1.f, 0.5f, "Spread (NEAR: sharp peak at the meetings ↔ broad swell)", "%", 0.f, 100.f);
 		configParam(DEPTH_PARAM, 0.f, 1.f, 0.5f, "Depth of the MOTION outputs (X, Y, NEAR)", "%", 0.f, 100.f);
 		configButton(MODE_BUTTON_PARAM, "Next melody mode");
 		configSwitch(MODE_PARAM, 0.f, 4.f, 0.f, "Melody mode", {"Star: the five star notes, each answered an octave lower", "Distance: closer = higher", "Zodiac: Venus in the sky on the harmonic series", "Lines: every line plucks a tone of the star-point chord", "13 : 8: Earth and Venus beating"});
 		configSwitch(VIEW_PARAM, 0.f, 1.f, 0.f, "View", {"Earth (Venus seen from Earth)", "Sun (Earth–Venus lines seen from the Sun)"});
-		configInput(RATE_INPUT, "Speed CV (1 V/oct)");
+		configInput(RATE_INPUT, "Speed CV (+1 V = twice as fast, −1 V = half as fast)");
 		configInput(RESET_INPUT, "Reset");
 		configInput(VOCT_INPUT, "V/oct (star melody and drones)");
 		configOutput(X_OUTPUT, "X (±5 V; in SUN view it sweeps the Earth–Venus line)");
@@ -95,7 +95,7 @@ struct VenusRose : Module {
 		configOutput(NOTE_OUTPUT, "Melody note (1 V/oct)");
 		configOutput(GATE_OUTPUT, "Melody gate (80 ms for every note)");
 		configOutput(MEET_OUTPUT, "Meeting trigger (Venus passes between Earth and the Sun)");
-		configOutput(EVE_OUTPUT, "Evening star gate (high while Venus is the evening star, low while she is the morning star; it rises when she passes behind the Sun)");
+		configOutput(MORN_OUTPUT, "Morning star gate (high while Venus is the morning star, from every meeting until she passes behind the Sun)");
 		configOutput(RETRO_OUTPUT, "Retrograde (0–10 V): how fast Venus walks backwards in the sky; a smooth swell around every meeting");
 		configOutput(DRONE_L_OUTPUT, "Drone left (Earth 136.10 Hz + Venus 221.23 Hz; Earth a bit louder here)");
 		configOutput(DRONE_R_OUTPUT, "Drone right (Venus a bit louder here; she opens and grows as she comes close)");
@@ -182,19 +182,19 @@ struct VenusRose : Module {
 		}
 		bool meetHigh = meetPulse.process(args.sampleTime);
 		// after a meeting Venus rises before the Sun (morning star); after the far side she sets after it (evening star)
-		bool evening = (synodic - std::floor(synodic)) >= 0.5;
+		bool morning = (synodic - std::floor(synodic)) < 0.5;
 		prevSynodic = synodic;
 		meetGlow = std::max(0.f, meetGlow - args.sampleTime * 2.5f);
 
 		float voct = inputs[VOCT_INPUT].getVoltage();
 		int point = meetCount % 5;                       // star point of the moment
 
-		// ---- melody: NOTE, chosen by the sky — the same rules as the web page
+		// ---- melody: NOTE, chosen by the sky
 		if (modeButton.process(params[MODE_BUTTON_PARAM].getValue() > 0.f))
 			params[MODE_PARAM].setValue((float) (((int) params[MODE_PARAM].getValue() + 1) % 5));
 		int mode = (int) params[MODE_PARAM].getValue();
 		sinceNote += args.sampleTime;
-		// web SCALE: Venus 221.23 Hz × 1 9/8 5/4 3/2 5/3, two octaves, plus ×4  (11 notes, just intonation)
+		// SCALE: Venus 221.23 Hz × 1 9/8 5/4 3/2 5/3, two octaves, plus ×4  (11 notes, just intonation)
 		auto scaleV = [](int i) {
 			static const float r[5] = {1.f, 9.f / 8.f, 5.f / 4.f, 3.f / 2.f, 5.f / 3.f};
 			float f = (i >= 10) ? kVenusHz * 4.f : kVenusHz * r[i % 5] * (i < 5 ? 1.f : 2.f);
@@ -317,7 +317,7 @@ struct VenusRose : Module {
 				drone[p] = droneFilter[p].process(x);
 			}
 			filterCounter = (filterCounter + 1) % 32;
-			// Venus louder when close (as in the web page)
+			// Venus louder when close
 			drone[1] *= 0.5f + 0.6f * nearSmooth;
 		}
 
@@ -329,7 +329,7 @@ struct VenusRose : Module {
 		outputs[NOTE_OUTPUT].setVoltage(noteV + voct);
 		outputs[GATE_OUTPUT].setVoltage(gateHigh ? 10.f : 0.f);
 		outputs[MEET_OUTPUT].setVoltage(meetHigh ? 10.f : 0.f);
-		outputs[EVE_OUTPUT].setVoltage(evening ? 10.f : 0.f);
+		outputs[MORN_OUTPUT].setVoltage(morning ? 10.f : 0.f);
 		outputs[RETRO_OUTPUT].setVoltage(10.f * retroAmount);
 		// stereo in two channels: both planets in each side, Earth a bit left, Venus a bit right
 		float left = 0.65f * drone[0] + 0.40f * drone[1];
@@ -372,7 +372,7 @@ struct RoseDisplay : TransparentWidget {
 		float r = std::min(box.size.x, box.size.y) * 0.5f * 0.88f;
 
 		bool sunView = module && module->params[VenusRose::VIEW_PARAM].getValue() > 0.5f;
-		// SUN view turned by 180° so the star points up there too (as in the web page)
+		// SUN view turned by 180° so the figure points up as in the EARTH view
 		float flip = sunView ? -1.f : 1.f;
 		auto P = [&](float x, float y) { return Vec(c.x + flip * x * r, c.y - flip * y * r); };
 
@@ -501,7 +501,7 @@ struct RoseDisplay : TransparentWidget {
 
 		// ℞ while Venus is retrograde
 		if (module->retro) {
-			std::shared_ptr<window::Font> font = awFont("Inter.ttf");
+			std::shared_ptr<window::Font> font = awFont("Raleway.ttf");
 			if (font) {
 				nvgFontFaceId(vg, font->handle);
 				nvgFontSize(vg, 10.f);
@@ -519,13 +519,13 @@ struct ModeScreen : TransparentWidget {
 	void drawLayer(const DrawArgs& args, int layer) override {
 		if (layer != 1)
 			return;
-		std::shared_ptr<window::Font> font = awFont("Inter.ttf");
+		std::shared_ptr<window::Font> font = awFont("Raleway.ttf");
 		if (!font)
 			return;
 		int mode = module ? clamp((int) module->params[VenusRose::MODE_PARAM].getValue(), 0, 4) : 0;
 		NVGcontext* vg = args.vg;
 		nvgFontFaceId(vg, font->handle);
-		nvgFontSize(vg, 7.f);
+		nvgFontSize(vg, 8.4f);
 		nvgTextLetterSpacing(vg, 1.2f);
 		nvgFillColor(vg, awPink);
 		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
@@ -536,8 +536,8 @@ struct ModeScreen : TransparentWidget {
 // all the words on the panel (Rack does not draw SVG text)
 struct PanelLabels : TransparentWidget {
 	void draw(const DrawArgs& args) override {
-		std::shared_ptr<window::Font> title = awFont("Cinzel.ttf");
-		std::shared_ptr<window::Font> body = awFont("Inter.ttf");
+		std::shared_ptr<window::Font> title = awFont("Raleway.ttf");
+		std::shared_ptr<window::Font> body = awFont("Raleway.ttf");
 		if (!title || !body)
 			return;
 		NVGcontext* vg = args.vg;
@@ -549,37 +549,37 @@ struct PanelLabels : TransparentWidget {
 		NVGcolor sound = nvgTransRGBA(kEarthBlue, 220);
 		const float C = 30.48f;
 
-		awText(vg, title, 13.f, kLilac, Vec(C, 7.2f), "VENUS ROSE");
+		awText(vg, title, 15.f, kLilac, Vec(C, 7.2f), "VENUS ROSE");
 
 		// controls
-		awText(vg, body, 6.4f, label, Vec(8.5f, 57.4f), "SPEED");
-		awText(vg, body, 6.0f, label, Vec(50.f, 56.8f), "SUN");
-		awText(vg, body, 6.0f, label, Vec(50.f, 68.2f), "EARTH");
-		awText(vg, body, 6.0f, label, Vec(8.5f, 72.8f), "CV");
-		awText(vg, body, 6.0f, label, Vec(18.8f, 72.8f), "RESET");
-		awText(vg, body, 6.0f, label, Vec(29.1f, 72.8f), "V/OCT");
-		awText(vg, body, 5.8f, sound, Vec(46.6f, 72.8f), "DRONE");
-		awText(vg, body, 5.4f, sound, Vec(36.6f, 78.0f), "L");
-		awText(vg, body, 5.4f, sound, Vec(56.7f, 78.0f), "R");
+		awText(vg, body, 7.4f, label, Vec(8.5f, 57.4f), "SPEED");
+		awText(vg, body, 7.2f, label, Vec(50.f, 56.8f), "SUN");
+		awText(vg, body, 7.2f, label, Vec(50.f, 68.2f), "EARTH");
+		awText(vg, body, 7.2f, label, Vec(8.5f, 72.4f), "CV");
+		awText(vg, body, 7.2f, label, Vec(18.8f, 72.4f), "RESET");
+		awText(vg, body, 7.2f, label, Vec(29.1f, 72.4f), "V/OCT");
+		awText(vg, body, 7.0f, sound, Vec(46.6f, 72.4f), "DRONE");
+		awText(vg, body, 6.6f, sound, Vec(36.6f, 79.0f), "L");
+		awText(vg, body, 6.6f, sound, Vec(56.7f, 79.0f), "R");
 
 		// groups: title on the border
-		awGroupBox(vg, body, 2.2f, 85.f, 56.56f, 17.f, "MOTION", kViolet);
-		awGroupBox(vg, body, 2.2f, 104.5f, 30.8f, 17.f, "EVENTS", kMagenta);
-		awGroupBox(vg, body, 33.6f, 104.5f, 25.16f, 17.f, "MELODY", awPink);
+		awGroupBox(vg, body, 2.2f, 85.8f, 56.56f, 17.f, "MOTION", kViolet);
+		awGroupBox(vg, body, 2.2f, 105.3f, 30.8f, 17.f, "EVENTS", kMagenta);
+		awGroupBox(vg, body, 33.6f, 105.3f, 25.16f, 17.f, "MELODY", awPink);
 
-		awText(vg, body, 5.8f, motion, Vec(8.f, 89.6f), "X");
-		awText(vg, body, 5.8f, motion, Vec(18.f, 89.6f), "Y");
-		awText(vg, body, 5.8f, motion, Vec(28.f, 89.6f), "NEAR");
-		awText(vg, body, 5.8f, motion, Vec(39.6f, 89.6f), "DEPTH");
-		awText(vg, body, 5.8f, motion, Vec(51.3f, 89.6f), "SPREAD");
-		awText(vg, body, 5.8f, events, Vec(7.9f, 109.1f), "MEET");
-		awText(vg, body, 5.8f, events, Vec(17.6f, 109.1f), "EVE");
-		awText(vg, body, 5.8f, events, Vec(27.3f, 109.1f), "RETRO");
-		awText(vg, body, 5.8f, melody, Vec(40.2f, 109.1f), "NOTE");
-		awText(vg, body, 5.8f, melody, Vec(52.2f, 109.1f), "GATE");
+		awText(vg, body, 7.0f, motion, Vec(8.f, 90.4f), "X");
+		awText(vg, body, 7.0f, motion, Vec(18.f, 90.4f), "Y");
+		awText(vg, body, 7.0f, motion, Vec(28.f, 90.4f), "NEAR");
+		awText(vg, body, 7.0f, motion, Vec(39.6f, 90.4f), "DEPTH");
+		awText(vg, body, 7.0f, motion, Vec(51.3f, 90.4f), "SPREAD");
+		awText(vg, body, 7.0f, events, Vec(7.9f, 109.9f), "MEET");
+		awText(vg, body, 7.0f, events, Vec(17.6f, 109.9f), "MORN");
+		awText(vg, body, 7.0f, events, Vec(27.3f, 109.9f), "RETRO");
+		awText(vg, body, 7.0f, melody, Vec(40.2f, 109.9f), "NOTE");
+		awText(vg, body, 7.0f, melody, Vec(52.2f, 109.9f), "GATE");
 
-		awText(vg, title, 6.6f, nvgTransRGBA(kViolet, 200), Vec(C + 2.f, 125.4f), "AMETISTA WAVES");
-		awCrystalLogo(vg, title, 6.6f, "AMETISTA WAVES", Vec(C + 2.f, 125.4f));
+		awText(vg, title, 7.6f, nvgTransRGBA(kViolet, 200), Vec(C + 2.f, 125.4f), "AMETISTA WAVES");
+		awCrystalLogo(vg, title, 7.6f, "AMETISTA WAVES", Vec(C + 2.f, 125.4f));
 	}
 };
 
@@ -612,26 +612,26 @@ struct VenusRoseWidget : ModuleWidget {
 		addParam(createParamCentered<AwButton>(mm2px(Vec(30.48f, 65.4f)), module, VenusRose::MODE_BUTTON_PARAM));
 		addParam(createParamCentered<AwSwitch>(mm2px(Vec(50.f, 62.5f)), module, VenusRose::VIEW_PARAM));
 
-		addInput(createInputCentered<AwPortIn>(mm2px(Vec(8.5f, 78.0f)), module, VenusRose::RATE_INPUT));
-		addInput(createInputCentered<AwPortIn>(mm2px(Vec(18.8f, 78.0f)), module, VenusRose::RESET_INPUT));
-		addInput(createInputCentered<AwPortIn>(mm2px(Vec(29.1f, 78.0f)), module, VenusRose::VOCT_INPUT));
+		addInput(createInputCentered<AwPortIn>(mm2px(Vec(8.5f, 79.0f)), module, VenusRose::RATE_INPUT));
+		addInput(createInputCentered<AwPortIn>(mm2px(Vec(18.8f, 79.0f)), module, VenusRose::RESET_INPUT));
+		addInput(createInputCentered<AwPortIn>(mm2px(Vec(29.1f, 79.0f)), module, VenusRose::VOCT_INPUT));
 		// DRONE L / R on a light pad (outputs)
-		addOutput(createOutputCentered<AwPortOut>(mm2px(Vec(41.6f, 78.0f)), module, VenusRose::DRONE_L_OUTPUT));
-		addOutput(createOutputCentered<AwPortOut>(mm2px(Vec(51.6f, 78.0f)), module, VenusRose::DRONE_R_OUTPUT));
+		addOutput(createOutputCentered<AwPortOut>(mm2px(Vec(41.6f, 79.0f)), module, VenusRose::DRONE_L_OUTPUT));
+		addOutput(createOutputCentered<AwPortOut>(mm2px(Vec(51.6f, 79.0f)), module, VenusRose::DRONE_R_OUTPUT));
 
 		// MOTION
-		addOutput(createOutputCentered<AwPortOut>(mm2px(Vec(8.f, 95.8f)), module, VenusRose::X_OUTPUT));
-		addOutput(createOutputCentered<AwPortOut>(mm2px(Vec(18.f, 95.8f)), module, VenusRose::Y_OUTPUT));
-		addOutput(createOutputCentered<AwPortOut>(mm2px(Vec(28.f, 95.8f)), module, VenusRose::NEAR_OUTPUT));
-		addParam(createParamCentered<AwKnob>(mm2px(Vec(39.6f, 95.8f)), module, VenusRose::DEPTH_PARAM));
-		addParam(createParamCentered<AwKnob>(mm2px(Vec(51.3f, 95.8f)), module, VenusRose::SPREAD_PARAM));
+		addOutput(createOutputCentered<AwPortOut>(mm2px(Vec(8.f, 96.6f)), module, VenusRose::X_OUTPUT));
+		addOutput(createOutputCentered<AwPortOut>(mm2px(Vec(18.f, 96.6f)), module, VenusRose::Y_OUTPUT));
+		addOutput(createOutputCentered<AwPortOut>(mm2px(Vec(28.f, 96.6f)), module, VenusRose::NEAR_OUTPUT));
+		addParam(createParamCentered<AwKnob>(mm2px(Vec(39.6f, 96.6f)), module, VenusRose::DEPTH_PARAM));
+		addParam(createParamCentered<AwKnob>(mm2px(Vec(51.3f, 96.6f)), module, VenusRose::SPREAD_PARAM));
 		// EVENTS
-		addOutput(createOutputCentered<AwPortOut>(mm2px(Vec(7.9f, 115.3f)), module, VenusRose::MEET_OUTPUT));
-		addOutput(createOutputCentered<AwPortOut>(mm2px(Vec(17.6f, 115.3f)), module, VenusRose::EVE_OUTPUT));
-		addOutput(createOutputCentered<AwPortOut>(mm2px(Vec(27.3f, 115.3f)), module, VenusRose::RETRO_OUTPUT));
+		addOutput(createOutputCentered<AwPortOut>(mm2px(Vec(7.9f, 116.1f)), module, VenusRose::MEET_OUTPUT));
+		addOutput(createOutputCentered<AwPortOut>(mm2px(Vec(17.6f, 116.1f)), module, VenusRose::MORN_OUTPUT));
+		addOutput(createOutputCentered<AwPortOut>(mm2px(Vec(27.3f, 116.1f)), module, VenusRose::RETRO_OUTPUT));
 		// MELODY
-		addOutput(createOutputCentered<AwPortOut>(mm2px(Vec(40.2f, 115.3f)), module, VenusRose::NOTE_OUTPUT));
-		addOutput(createOutputCentered<AwPortOut>(mm2px(Vec(52.2f, 115.3f)), module, VenusRose::GATE_OUTPUT));
+		addOutput(createOutputCentered<AwPortOut>(mm2px(Vec(40.2f, 116.1f)), module, VenusRose::NOTE_OUTPUT));
+		addOutput(createOutputCentered<AwPortOut>(mm2px(Vec(52.2f, 116.1f)), module, VenusRose::GATE_OUTPUT));
 	}
 };
 

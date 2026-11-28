@@ -1,17 +1,17 @@
 {
-  "slug": "AmetistaWaves-VenusRose",
-  "name": "Venus Rose",
+  "slug": "AmetistaWaves",
+  "name": "Ametista Waves",
   "version": "2.0.0",
   "license": "GPL-3.0-or-later",
   "brand": "Ametista Waves",
   "author": "Daniela Bevilacqua",
   "authorEmail": "ametistawaves@gmail.com",
   "authorUrl": "https://ametistawaves.com/",
-  "pluginUrl": "https://github.com/elaviolet/vcv-venusrose",
-  "manualUrl": "https://github.com/elaviolet/vcv-venusrose#readme",
-  "sourceUrl": "https://github.com/elaviolet/vcv-venusrose",
+  "pluginUrl": "https://github.com/elaviolet/vcv-ametistawaves",
+  "manualUrl": "https://github.com/elaviolet/vcv-ametistawaves#readme",
+  "sourceUrl": "https://github.com/elaviolet/vcv-ametistawaves",
   "donateUrl": "https://ko-fi.com/ametistawaves",
-  "changelogUrl": "https://github.com/elaviolet/vcv-venusrose/blob/main/CHANGELOG.md",
+  "changelogUrl": "https://github.com/elaviolet/vcv-ametistawaves/blob/main/CHANGELOG.md",
   "modules": [
     {
       "slug": "VenusRose",

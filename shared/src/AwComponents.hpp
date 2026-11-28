@@ -1,3 +1,5 @@
+// Copyright (C) 2026 Daniela Bevilacqua - Ametista Waves
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Ametista Waves · shared look for every VCV plugin of the brand
 // Header only. Each plugin includes it and copies ../shared/res into its own res/ when it builds (see the Makefile).
 #pragma once
@@ -16,7 +18,10 @@ static const NVGcolor awPink = nvgRGB(0xff, 0xd6, 0xff);
 
 // Cinzel / Inter from res/fonts (if present), otherwise Rack's DejaVuSans
 inline std::shared_ptr<window::Font> awFont(const char* file) {
-	std::shared_ptr<window::Font> font = APP->window->loadFont(asset::plugin(pluginInstance, std::string("res/fonts/") + file));
+	std::string path = asset::plugin(pluginInstance, std::string("res/fonts/") + file);
+	std::shared_ptr<window::Font> font;
+	if (system::exists(path))   // fonts are optional: no warning in the log when they are not bundled
+		font = APP->window->loadFont(path);
 	if (!font)
 		font = APP->window->loadFont(asset::system("res/fonts/DejaVuSans.ttf"));
 	return font;
@@ -78,7 +83,7 @@ inline void awText(NVGcontext* vg, std::shared_ptr<window::Font> font, float siz
 // a rounded box whose border opens for its title, written on the line
 inline void awGroupBox(NVGcontext* vg, std::shared_ptr<window::Font> font, float x, float y, float w, float h, const char* name, NVGcolor color) {
 	Vec a = mm2px(Vec(x, y)), b = mm2px(Vec(x + w, y + h));
-	float rr = mm2px(2.2f), pad = mm2px(1.0f), size = 5.4f;
+	float rr = mm2px(2.2f), pad = mm2px(1.0f), size = 6.4f;
 	nvgFontFaceId(vg, font->handle);
 	nvgFontSize(vg, size);
 	nvgTextLetterSpacing(vg, size * 0.18f);

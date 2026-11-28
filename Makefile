@@ -1,4 +1,4 @@
-# Ametista Waves · Venus Rose
+# Ametista Waves · VCV Rack plugin
 # Rack SDK location (the VCV Library build sets RACK_DIR itself)
 RACK_DIR ?= ../../Rack-SDK
 
@@ -8,7 +8,7 @@ RACK_DIR ?= ../../Rack-SDK
 SHARED ?= $(if $(wildcard ../shared/src/AwComponents.hpp),../shared,shared)
 FLAGS += -I$(SHARED)/src
 # copy the shared graphics and fonts into res/ before building (generated, not in git)
-$(shell mkdir -p res/components res/fonts; cp -f $(SHARED)/res/components/*.svg res/components/; cp -f $(SHARED)/res/fonts/*.ttf res/fonts/ 2>/dev/null)
+$(shell mkdir -p res/components res/fonts; cp -f $(SHARED)/res/components/*.svg res/components/; cp -f $(SHARED)/res/fonts/*.ttf $(SHARED)/res/fonts/*.txt res/fonts/ 2>/dev/null)
 
 SOURCES += $(wildcard src/*.cpp)
 
