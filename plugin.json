@@ -16,12 +16,43 @@
     {
       "slug": "VenusRose",
       "name": "Venus Rose",
-      "description": "Orbital modulator: the 8-year dance of Venus and Earth as X/Y, nearness, meetings, evening star, retrograde, a sky melody and a stereo planetary drone",
+      "description": "Orbital modulator: the 8-year dance of Venus and Earth as X/Y, nearness, meetings, morning star, retrograde, a sky melody and a stereo planetary drone",
       "tags": [
         "LFO",
         "Function generator",
         "Sequencer",
         "Oscillator",
+        "Visual"
+      ]
+    },
+    {
+      "slug": "StellarMandala",
+      "name": "Stellar Mandala",
+      "description": "Spatial chord oscillator: every voice is a mandala of circles turning on circles, drawn exactly as it sounds; three views with their own sound, voices orbiting around your head, binaural beat",
+      "tags": [
+        "Oscillator",
+        "Polyphonic",
+        "Visual"
+      ]
+    },
+    {
+      "slug": "Ametista",
+      "name": "Ametista",
+      "description": "The three crystals of NUUT as a stereo effect: Ametista octave shimmer, Acquamarina ping-pong delay with a sea underneath, Ossidiana dark resonance",
+      "tags": [
+        "Effect",
+        "Delay",
+        "Pitch shifter",
+        "Visual"
+      ]
+    },
+    {
+      "slug": "Alchemy",
+      "name": "Alchemy",
+      "description": "Ethereal stereo filter: warm drive, LP/BP/HP morphing filter with V/oct cutoff, then the colour stage of NUUT: slowly moving comb, sweeping low-pass, air and stereo echo, raised together by one Elixir knob",
+      "tags": [
+        "Filter",
+        "Effect",
         "Visual"
       ]
     }

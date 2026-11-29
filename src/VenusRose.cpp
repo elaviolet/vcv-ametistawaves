@@ -248,7 +248,8 @@ struct VenusRose : Module {
 					linePos++;
 					int idx = (linePos % 2) ? pos : (pos + 3) % 6;
 					int tone = point + 2 * (idx % 3);                     // SCALE[j], SCALE[j+2], SCALE[j+4]
-					noteV = scaleV(tone) + (idx >= 3 ? 1.f : 0.f);        // second octave noteCount++;
+					noteV = scaleV(tone) + (idx >= 3 ? 1.f : 0.f);        // second octave
+					noteCount++;   // was hidden at the end of the comment above, so Lines never fired the gate
 					sinceNote = 0.f;
 				}
 			} break;
@@ -588,10 +589,7 @@ struct VenusRoseWidget : ModuleWidget {
 		setModule(module);
 		setPanel(createPanel(asset::plugin(pluginInstance, "res/VenusRose.svg")));
 
-		addChild(createWidget<ScrewBlack>(Vec(RACK_GRID_WIDTH, 0)));
-		addChild(createWidget<ScrewBlack>(Vec(box.size.x - 2 * RACK_GRID_WIDTH, 0)));
-		addChild(createWidget<ScrewBlack>(Vec(RACK_GRID_WIDTH, RACK_GRID_HEIGHT - RACK_GRID_WIDTH)));
-		addChild(createWidget<ScrewBlack>(Vec(box.size.x - 2 * RACK_GRID_WIDTH, RACK_GRID_HEIGHT - RACK_GRID_WIDTH)));
+		awAddScrews(this);
 
 		RoseDisplay* display = createWidget<RoseDisplay>(mm2px(Vec(9.98f, 13.f)));
 		display->box.size = mm2px(Vec(41.f, 41.f));

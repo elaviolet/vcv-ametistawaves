@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="91.44mm" height="128.5mm" viewBox="0 0 91.44 128.5">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c0c33"/>
+      <stop offset="0.55" stop-color="#120820"/>
+      <stop offset="1" stop-color="#2d0f40"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="91.44" height="128.5" fill="url(#bg)"/>
+  <rect x="0.4" y="0.4" width="90.64" height="127.7" rx="1.2" fill="none" stroke="#a970ff" stroke-opacity="0.25" stroke-width="0.3"/>
+  <line x1="28" y1="10.6" x2="63.44" y2="10.6" stroke="#ff7ad9" stroke-opacity="0.35" stroke-width="0.2"/>
+  <rect x="20.72" y="13" width="50" height="36" rx="3" fill="#07030d" stroke="#a970ff" stroke-opacity="0.5" stroke-width="0.35"/>
+  <rect x="2.2" y="70.0" width="87.04" height="17" rx="2.2" fill="#000000" fill-opacity="0.32"/><rect x="2.2" y="89.4" width="87.04" height="17" rx="2.2" fill="#000000" fill-opacity="0.32"/>
+  <rect x="38.2" y="108.2" width="23.6" height="14.4" rx="2.2" fill="#000000" fill-opacity="0.32"/><rect x="64.6" y="108.2" width="24.64" height="14.4" rx="2.2" fill="#c9a0ff" fill-opacity="0.2"/>
+  <polygon points="30.000,61.400 30.132,61.868 30.600,62.000 30.132,62.132 30.000,62.600 29.868,62.132 29.400,62.000 29.868,61.868" fill="#e2ccff" fill-opacity="0.3"/>
+</svg>

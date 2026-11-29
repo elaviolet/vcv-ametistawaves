@@ -7,4 +7,7 @@ Plugin* pluginInstance;
 void init(Plugin* p) {
 	pluginInstance = p;
 	p->addModel(modelVenusRose);
+	p->addModel(modelStellarMandala);
+	p->addModel(modelAmetista);
+	p->addModel(modelAlchemy);
 }

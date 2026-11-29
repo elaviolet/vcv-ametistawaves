@@ -8,5 +8,8 @@ using namespace rack;
 extern Plugin* pluginInstance;
 
 extern Model* modelVenusRose;
+extern Model* modelStellarMandala;
+extern Model* modelAmetista;
+extern Model* modelAlchemy;
 
 #include "AwComponents.hpp"

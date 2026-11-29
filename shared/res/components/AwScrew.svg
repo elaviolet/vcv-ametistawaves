@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="5.08mm" height="5.08mm" viewBox="0 0 10 10">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9b5cf0"/><stop offset="0.55" stop-color="#4a1d85"/><stop offset="1" stop-color="#22103d"/></linearGradient></defs>
+  <circle cx="5" cy="5" r="4.75" fill="#120a1f" stroke="#a970ff" stroke-opacity="0.55" stroke-width="0.3"/>
+  <polygon points="8.280,6.359 6.359,8.280 3.641,8.280 1.720,6.359 1.720,3.641 3.641,1.720 6.359,1.720 8.280,3.641" fill="url(#g)" stroke="#e2ccff" stroke-opacity="0.55" stroke-width="0.18"/>
+  <g stroke="#e2ccff" stroke-opacity="0.22" stroke-width="0.12"><line x1="5" y1="5" x2="8.234" y2="6.339"/><line x1="5" y1="5" x2="6.339" y2="8.234"/><line x1="5" y1="5" x2="3.661" y2="8.234"/><line x1="5" y1="5" x2="1.766" y2="6.339"/><line x1="5" y1="5" x2="1.766" y2="3.661"/><line x1="5" y1="5" x2="3.661" y2="1.766"/><line x1="5" y1="5" x2="6.339" y2="1.766"/><line x1="5" y1="5" x2="8.234" y2="3.661"/></g>
+  <polygon points="6.571,5.651 5.651,6.571 4.349,6.571 3.429,5.651 3.429,4.349 4.349,3.429 5.651,3.429 6.571,4.349" fill="#7d3fd0" fill-opacity="0.55" stroke="#ffd6ff" stroke-opacity="0.35" stroke-width="0.12"/>
+  <g transform="rotate(-35 5 5)">
+    <rect x="1.6" y="4.45" width="6.8" height="1.1" rx="0.5" fill="#0a0412" fill-opacity="0.92"/>
+    <line x1="2.0" y1="4.5" x2="8.0" y2="4.5" stroke="#ffd6ff" stroke-opacity="0.45" stroke-width="0.14" stroke-linecap="round"/>
+  </g>
+  <circle cx="3.3" cy="2.9" r="0.45" fill="#ffffff" fill-opacity="0.35"/>
+</svg>

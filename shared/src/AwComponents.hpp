@@ -37,6 +37,29 @@ struct AwKnob : RoundKnob {
 	}
 };
 
+// the same knob, large (14 mm), for the main control of a module
+struct AwKnobLarge : RoundKnob {
+	AwKnobLarge() {
+		setSvg(Svg::load(asset::plugin(pluginInstance, "res/components/AwKnobLarge.svg")));
+		bg->setSvg(Svg::load(asset::plugin(pluginInstance, "res/components/AwKnobLarge_bg.svg")));
+	}
+};
+
+// screw: a round head with a faceted crystal inside and a slot, so it still reads as a screw
+struct AwScrew : SvgScrew {
+	AwScrew() {
+		setSvg(Svg::load(asset::plugin(pluginInstance, "res/components/AwScrew.svg")));
+	}
+};
+
+// the same knob, small (7 mm), for fine settings
+struct AwKnobSmall : RoundKnob {
+	AwKnobSmall() {
+		setSvg(Svg::load(asset::plugin(pluginInstance, "res/components/AwKnobSmall.svg")));
+		bg->setSvg(Svg::load(asset::plugin(pluginInstance, "res/components/AwKnobSmall_bg.svg")));
+	}
+};
+
 // jacks: violet ring for inputs, magenta ring for outputs
 struct AwPortIn : SvgPort {
 	AwPortIn() {
@@ -55,6 +78,23 @@ struct AwSwitch : SvgSwitch {
 	AwSwitch() {
 		addFrame(Svg::load(asset::plugin(pluginInstance, "res/components/AwSwitch_0.svg")));
 		addFrame(Svg::load(asset::plugin(pluginInstance, "res/components/AwSwitch_1.svg")));
+	}
+};
+
+// three-position switch (3.6 × 9 mm): value 0 = lever up, 1 = middle, 2 = down
+struct AwSwitch3 : SvgSwitch {
+	AwSwitch3() {
+		addFrame(Svg::load(asset::plugin(pluginInstance, "res/components/AwSwitch3_0.svg")));
+		addFrame(Svg::load(asset::plugin(pluginInstance, "res/components/AwSwitch3_1.svg")));
+		addFrame(Svg::load(asset::plugin(pluginInstance, "res/components/AwSwitch3_2.svg")));
+	}
+};
+
+// the same button as a toggle: press once = on (lit), again = off
+struct AwToggle : SvgSwitch {
+	AwToggle() {
+		addFrame(Svg::load(asset::plugin(pluginInstance, "res/components/AwButton_0.svg")));
+		addFrame(Svg::load(asset::plugin(pluginInstance, "res/components/AwButton_1.svg")));
 	}
 };
 
@@ -111,6 +151,10 @@ inline void awGroupBox(NVGcontext* vg, std::shared_ptr<window::Font> font, float
 	nvgText(vg, g0 + pad, a.y, name, NULL);
 }
 
+// the same title height and the same brand line on every module of the brand
+static const float kAwTitleY = 7.2f, kAwTitleSize = 15.f;
+static const float kAwBrandY = 125.4f, kAwBrandSize = 7.6f;
+
 // a small crystal (as on the website) just left of a centred text
 inline void awCrystalLogo(NVGcontext* vg, std::shared_ptr<window::Font> font, float size, const char* s, Vec centreMm) {
 	nvgFontFaceId(vg, font->handle);
@@ -148,3 +192,35 @@ inline void awCrystalLogo(NVGcontext* vg, std::shared_ptr<window::Font> font, fl
 	nvgStroke(vg);
 }
 
+
+// module title, always at the same height (letterSpacing: share of the font size)
+inline void awTitle(NVGcontext* vg, std::shared_ptr<window::Font> font, float centreXmm, const char* s, float letterSpacing = 0.12f) {
+	Vec p = mm2px(Vec(centreXmm, kAwTitleY));
+	nvgFontFaceId(vg, font->handle);
+	nvgFontSize(vg, kAwTitleSize);
+	nvgTextLetterSpacing(vg, kAwTitleSize * letterSpacing);
+	nvgFillColor(vg, awLilac);
+	nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
+	nvgText(vg, p.x, p.y, s, NULL);
+}
+
+// "AMETISTA WAVES" with the little crystal, always at the same height
+inline void awBrand(NVGcontext* vg, std::shared_ptr<window::Font> font, float panelCentreXmm) {
+	Vec c = Vec(panelCentreXmm + 2.f, kAwBrandY);
+	Vec p = mm2px(c);
+	nvgFontFaceId(vg, font->handle);
+	nvgFontSize(vg, kAwBrandSize);
+	nvgTextLetterSpacing(vg, kAwBrandSize * 0.12f);
+	nvgFillColor(vg, nvgTransRGBA(awViolet, 200));
+	nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
+	nvgText(vg, p.x, p.y, "AMETISTA WAVES", NULL);
+	awCrystalLogo(vg, font, kAwBrandSize, "AMETISTA WAVES", c);
+}
+
+// the four crystal screws in the corners
+inline void awAddScrews(ModuleWidget* w) {
+	w->addChild(createWidget<AwScrew>(Vec(RACK_GRID_WIDTH, 0)));
+	w->addChild(createWidget<AwScrew>(Vec(w->box.size.x - 2 * RACK_GRID_WIDTH, 0)));
+	w->addChild(createWidget<AwScrew>(Vec(RACK_GRID_WIDTH, RACK_GRID_HEIGHT - RACK_GRID_WIDTH)));
+	w->addChild(createWidget<AwScrew>(Vec(w->box.size.x - 2 * RACK_GRID_WIDTH, RACK_GRID_HEIGHT - RACK_GRID_WIDTH)));
+}
