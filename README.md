@@ -4,7 +4,7 @@
 
 <p align="center"><img src="docs/ametista-waves-modules.png" alt="Ametista Waves modules: Celestia, Stellar Mandala, Harmono, Venus Rose, Blank, Alchimia, Ametista" width="900"></p>
 
-Modules for harmony, space and light: chords drawn as mandalas, progressions on the circle of fifths, a harmonograph, an ethereal filter, a shimmer reverb and the dance of Venus. Stellar Mandala is tuned to A = 432 Hz by default (A = 440 Hz in its menu).
+VCV Rack modules where sound meets sacred geometry: chords drawn as mandalas, progressions on the circle of fifths, a harmonograph, an ethereal filter, a shimmer reverb and the dance of Venus. Stellar Mandala is tuned to A = 432 Hz by default (A = 440 Hz in its menu).
 
 **A first patch:** Celestia ROOT → V/OCT, CHORD → CHORD and TRIG → TRIG of Stellar Mandala; MIX L/R of Stellar Mandala → Alchimia → Ametista → your mixer. Put Harmono right next to Stellar Mandala to see the chord.
 
