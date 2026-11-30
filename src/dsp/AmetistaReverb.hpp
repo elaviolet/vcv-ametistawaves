@@ -3,9 +3,9 @@
 //
 // Ametista · an ethereal shimmer reverb.
 //
-//   in -> DISTANCE (pre-delay) -> diffusion -> BLOOM (long all-pass: slow onset)
+//   in -> DISTANCE (pre-delay) -> diffusion -> DAWN (long all-pass: slow onset)
 //      -> GEODE: 8-line feedback delay network (Householder mixing, CLARITY damping,
-//         GLOW decay, DRIFT modulation, MIST all-pass diffusion inside every line)
+//         GLOW decay, RADIANCE modulation, MIST all-pass diffusion inside every line)
 //      -> stereo taps -> HAZE (slow three-voice ensemble on the tail) -> out
 //   SHIMMER : part of the tail goes through pitch shifters (INTERVAL: octave, fifth,
 //             octave + fifth, octave below) and back into the network.
@@ -15,7 +15,7 @@
 //             REFRACTION spreads them across the stereo field; they are reverberated too.
 //   CRYSTALLIZE (freeze): no input, no loss: the tail is held.
 //
-// Free of Rack, so it can go into the VST later. Pitch shifter: DaisySP (MIT).
+// Free of Rack. Pitch shifter: DaisySP (MIT).
 #pragma once
 #include <cmath>
 #include <vector>
@@ -26,17 +26,19 @@
 namespace aw {
 
 struct AmetistaParams {
-	float geode = 0.6f;       // size: delay lengths ×0.35 ... ×1.6
+	float geode = 0.6f;       // size: delay lengths ×0.35 ... ×2.0
 	float glow = 0.5f;        // decay: RT60 0.6 s ... 40 s
 	float distance = 0.1f;    // pre-delay 0 ... 500 ms
 	float clarity = 0.6f;     // damping, dark ... bright (1.5 ... 16 kHz)
 	float shimmer = 0.4f;     // how much of the tail climbs
 	int interval = 0;         // 0 octave, 1 fifth, 2 octave + fifth, 3 octave below
-	float bloom = 0.3f;       // slow onset
-	float drift = 0.3f;       // movement in the tail
+	float bloom = 0.3f;       // DAWN: slow onset
+	float drift = 0.3f;       // RADIANCE: movement in the tail
 	float mist = 0.5f;        // density / diffusion of the tail (cloud)
 	float haze = 0.4f;        // slow ensemble on the tail (width, softness)
-	float chimes = 0.3f;      // glass bells
+	float chimes = 0.3f;      // glass bells: how often
+	float chimeLevel = 0.5f;  // glass bells: how loud
+	int chimeOct = -1;        // glass bells: register (-2 low, -1 middle, 0 high)
 	float refraction = 0.7f;  // stereo spread of the bells
 	bool crystallize = false; // freeze
 };
@@ -97,6 +99,8 @@ struct AmetistaReverb {
 	int lastInterval = -1;
 	float shHp = 0.f, shLp = 0.f, dcIn = 0.f, dcOutL = 0.f, dcOutR = 0.f;
 	float freezeMix = 0.f;
+	bool frozen = false;
+	float inHp1 = 0.f, inHp2 = 0.f, airL = 0.f, airR = 0.f, kInHp = 0.02f, kAir = 0.5f;
 
 	// haze: three slowly moving voices on each side
 	SimpleDelay hzL, hzR;
@@ -123,6 +127,7 @@ struct AmetistaReverb {
 	float g[N] = {}, damp = 0.5f, inGain = 1.f, shimGain = 0.f, bloomG = 0.6f, bloomMix = 0.f;
 	float modDepth = 0.f, modRate = 0.2f, preLen = 1.f, mistG = 0.f, diffG = 0.7f, hazeAmt = 0.f;
 	float chimeRate = 0.f, chimeGain = 0.f, refraction = 0.7f;
+	int chimeOct = -1;
 
 	static constexpr float kBaseMs[N] = {37.1f, 41.9f, 47.3f, 53.7f, 59.3f, 67.1f, 73.9f, 83.3f};
 	static constexpr float kMistMs[N] = {5.3f, 7.1f, 8.9f, 10.7f, 12.1f, 13.9f, 15.7f, 17.3f};
@@ -133,6 +138,9 @@ struct AmetistaReverb {
 	void init(float sampleRate) {
 		sr = sampleRate;
 		shHp = shLp = dcIn = dcOutL = dcOutR = freezeMix = 0.f;
+		inHp1 = inHp2 = airL = airR = 0.f;
+		kInHp = 1.f - std::exp(-6.2831853f * 160.f / sr);
+		kAir = 1.f - std::exp(-6.2831853f * 5000.f / sr);
 		level = shimLevel = 0.f;
 		hzLpL = hzLpR = 0.f;
 		pre.init((int) (0.52f * sr));
@@ -141,7 +149,7 @@ struct AmetistaReverb {
 		const float bloomMs[3] = {61.f, 89.f, 127.f};
 		for (int i = 0; i < 3; i++) { bloomAp[i].init((int) (bloomMs[i] * 0.001f * sr) + 4); bloomAp[i].len = (int) (bloomMs[i] * 0.001f * sr); }
 		for (int i = 0; i < N; i++) {
-			line[i].init((int) (0.150f * sr) + 8);
+			line[i].init((int) (0.190f * sr) + 8);
 			lenNow[i] = lenTarget[i] = kBaseMs[i] * 0.001f * sr;
 			lp[i] = 0.f;
 			lfo[i] = i * 0.37f; rndNow[i] = rndTarget[i] = 0.f;
@@ -163,10 +171,12 @@ struct AmetistaReverb {
 	// once per block of n samples
 	void setParams(const AmetistaParams& p, int n) {
 		float sec = n / sr;
-		float scale = 0.35f * std::pow(1.6f / 0.35f, p.geode);
+		float scale = 0.35f * std::pow(2.0f / 0.35f, p.geode);
 		for (int i = 0; i < N; i++) lenTarget[i] = kBaseMs[i] * 0.001f * sr * scale;
 		float rt60 = 0.6f * std::pow(40.f / 0.6f, p.glow);
-		freezeMix += ((p.crystallize ? 1.f : 0.f) - freezeMix) * std::min(1.f, sec / 0.08f);
+		// crystallize gently (about a third of a second), so the tail is caught without a knock
+		freezeMix += ((p.crystallize ? 1.f : 0.f) - freezeMix) * std::min(1.f, sec / 0.35f);
+		frozen = p.crystallize;
 		for (int i = 0; i < N; i++) {
 			float gi = std::pow(10.f, -3.f * lenNow[i] / (rt60 * sr));
 			g[i] = gi + (1.f - gi) * freezeMix;                       // frozen: no loss
@@ -186,7 +196,8 @@ struct AmetistaReverb {
 		diffG = 0.62f + 0.13f * p.mist;
 		hazeAmt = p.haze;
 		chimeRate = p.chimes * p.chimes * 3.f;   // events per second (an event can be several bells)
-		chimeGain = p.chimes;
+		chimeGain = 1.2f * p.chimeLevel;
+		chimeOct = p.chimeOct;
 		refraction = p.refraction;
 		if (p.interval != lastInterval) {
 			lastInterval = p.interval;
@@ -226,7 +237,7 @@ struct AmetistaReverb {
 			for (int i = 0; i < 12; i++) pcEnergy[i] = 0.6f * pcEnergy[i] + 0.4f * e12[i] / tot;
 	}
 
-	float noteHz(int pc, int oct) const { return 440.f * std::pow(2.f, (12.f * (oct + 1) + pc + tuneCents / 100.f - 69.f) / 12.f); }
+	float noteHz(int pc, int oct) const { oct += chimeOct; return 440.f * std::pow(2.f, (12.f * (oct + 1) + pc + tuneCents / 100.f - 69.f) / 12.f); }
 
 	void strongest(int* idx) const {
 		for (int i = 0; i < 12; i++) idx[i] = i;
@@ -280,7 +291,7 @@ struct AmetistaReverb {
 	void startBell(const PendingBell& b) {
 		for (Chime& c : chime) {
 			if (c.on) continue;
-			const float ratio[3] = {1.f, 2.01f, 4.03f}, amp[3] = {1.f, 0.28f, 0.10f}, decMul[3] = {1.f, 0.55f, 0.3f};
+			const float ratio[3] = {1.f, 2.01f, 4.03f}, amp[3] = {1.f, 0.26f, 0.06f}, decMul[3] = {1.f, 0.55f, 0.3f};
 			float tau = b.tau * sr;
 			for (int k = 0; k < 3; k++) {
 				float fk = b.freq * ratio[k];
@@ -335,6 +346,9 @@ struct AmetistaReverb {
 
 		// ---- into the geode
 		float in = (x + 0.6f * (chL + chR)) * inGain;   // frozen: nothing new enters the tail
+		// the lows stay out of the tail (two gentle high-passes near 160 Hz): clearer, less mud
+		inHp1 += kInHp * (in - inHp1); in -= inHp1;
+		inHp2 += kInHp * (in - inHp2); in -= inHp2;
 		pre.write(in);
 		in = pre.read(preLen);
 		for (int i = 0; i < 4; i++) in = diff[i].process(in, diffG);
@@ -344,13 +358,14 @@ struct AmetistaReverb {
 
 		float y[N];
 		for (int i = 0; i < N; i++) {
-			lenNow[i] += (lenTarget[i] - lenNow[i]) * 0.00005f;
+			// frozen: the lengths glide to whole samples, so the held tail is read without loss
+			lenNow[i] += ((frozen ? std::round(lenTarget[i]) : lenTarget[i]) - lenNow[i]) * 0.00005f;
 			// drift: a slow sine plus a slow random wander (less regular, more like a cloud)
 			lfo[i] += modRate * (0.7f + 0.09f * i) / sr;
 			if (lfo[i] >= 1.f) { lfo[i] -= 1.f; rndTarget[i] = rnd() * 2.f - 1.f; }
 			rndNow[i] += (rndTarget[i] - rndNow[i]) * (modRate * 2.f / sr);
 			float m = modDepth * (0.6f * std::sin(6.2831853f * lfo[i]) + 0.4f * rndNow[i]);
-			float yi = freezeMix > 0.5f ? line[i].readInt((int) (lenNow[i] + 2.5f)) : line[i].read(lenNow[i] + m + 2.f);
+			float yi = line[i].read(lenNow[i] + m + 2.f);
 			lp[i] += damp * (yi - lp[i]);
 			// mist: diffusion inside every line (lossless all-pass)
 			float v = mistG > 0.001f ? mistAp[i].process(lp[i], mistG) : lp[i];
@@ -398,8 +413,12 @@ struct AmetistaReverb {
 		}
 		dcOutL += 0.0005f * (wl - dcOutL); dcOutR += 0.0005f * (wr - dcOutR);
 		// +5 dB so the space is clearly heard next to the dry sound; bells on top
-		outL = (wl - dcOutL) * 1.8f + chL * 0.7f;
-		outR = (wr - dcOutR) * 1.8f + chR * 0.7f;
+		// a touch of air on the tail (above ~5 kHz), and more level: long tails sound quieter
+		airL += kAir * ((wl - dcOutL) - airL); airR += kAir * ((wr - dcOutR) - airR);
+		float el = (wl - dcOutL) + 0.35f * ((wl - dcOutL) - airL);
+		float er = (wr - dcOutR) + 0.35f * ((wr - dcOutR) - airR);
+		outL = el * 2.4f + chL * 0.7f;
+		outR = er * 2.4f + chR * 0.7f;
 		level += (std::fabs(wl) + std::fabs(wr) - level) * 0.0005f;
 	}
 };

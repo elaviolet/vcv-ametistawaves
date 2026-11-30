@@ -72,8 +72,13 @@ struct Alchemy : Module {
 			p.elixir = elixir = clamp(params[ELIXIR_PARAM].getValue() + inputs[ELIXIR_INPUT].getVoltage() / 10.f, 0.f, 1.f);
 			eng.setParams(p);
 		}
-		float inL = inputs[IN_L_INPUT].getVoltage() * 0.2f;   // ±5 V -> ±1
-		float inR = inputs[IN_R_INPUT].isConnected() ? inputs[IN_R_INPUT].getVoltage() * 0.2f : inL;
+		// a polyphonic cable is summed (all voices), at about the loudness of one
+		auto polySum = [&](Input& in) {
+			int ch = in.getChannels();
+			return ch > 1 ? in.getVoltageSum() / std::sqrt((float) ch) : in.getVoltage();
+		};
+		float inL = polySum(inputs[IN_L_INPUT]) * 0.2f;
+		float inR = inputs[IN_R_INPUT].isConnected() ? polySum(inputs[IN_R_INPUT]) * 0.2f : inL;
 		float wl, wr;
 		eng.process(inL, inR, wl, wr);
 		float mix = params[MIX_PARAM].getValue();
@@ -89,7 +94,7 @@ static const float kScrX = 10.64f, kScrY = 13.f, kScrW = 60.f, kScrH = 31.f;
 
 struct AlchemyDisplay : TransparentWidget {
 	Alchemy* module = nullptr;
-	float echo = 0.f;
+	float echo = 0.f, snake = 0.f, twinkle = 0.f;
 	double last = -1.0;
 
 	// frequency (20 Hz .. 20 kHz) -> x in [0,1]
@@ -115,27 +120,64 @@ struct AlchemyDisplay : TransparentWidget {
 			ech = e.echoLevel() * e.echoSend();
 		}
 		echo += (std::min(1.f, ech * 4.f) - echo) * std::min(1.f, dt * 6.f);
+		twinkle += dt;
 
 		nvgSave(vg);
 		nvgScissor(vg, 0, 0, W, H);
 		const float x0 = 2.f * mm, x1 = W - 2.f * mm, base = H - 5.f * mm, top = 4.f * mm;
 		const Vec c = Vec(W * 0.5f, H * 0.5f - 1.f * mm);
 
-		// philosopher's stone behind: outer circle (elixir), triangle (ignis), square (echo), inner circle (comb)
+		// philosopher's stone, smaller: triangle (ignis), square (echo), inner circle (comb),
+		// sparkles on its points (elixir); around it the ouroboros, turning with the echoes
 		{
-			const float r = 13.f * mm;
-			nvgStrokeWidth(vg, 0.9f);
-			nvgBeginPath(vg); nvgCircle(vg, c.x, c.y, r * (1.f + 0.04f * echo));
-			nvgStrokeColor(vg, nvgTransRGBA(awViolet, (int) (45 + 160 * el))); nvgStroke(vg);
+			const float r = 9.5f * mm;
 			const float s3 = std::sqrt(3.f);
+			nvgStrokeWidth(vg, 0.8f);
 			nvgBeginPath(vg);
 			nvgMoveTo(vg, c.x, c.y - r); nvgLineTo(vg, c.x + r * s3 / 2.f, c.y + r / 2.f); nvgLineTo(vg, c.x - r * s3 / 2.f, c.y + r / 2.f); nvgClosePath(vg);
-			nvgStrokeColor(vg, nvgTransRGBA(awMagenta, (int) (45 + 160 * ign))); nvgStroke(vg);
+			nvgStrokeColor(vg, nvgTransRGBA(awMagenta, (int) (50 + 160 * ign))); nvgStroke(vg);
 			const float side = r * s3 * s3 / (2.f + s3), by = c.y + r / 2.f;
 			nvgBeginPath(vg); nvgRect(vg, c.x - side / 2.f, by - side, side, side);
-			nvgStrokeColor(vg, nvgTransRGBA(awViolet, (int) (45 + 170 * echo))); nvgStroke(vg);
+			nvgStrokeColor(vg, nvgTransRGBA(awViolet, (int) (50 + 170 * echo))); nvgStroke(vg);
 			nvgBeginPath(vg); nvgCircle(vg, c.x, by - side / 2.f, side / 2.f * (1.f + 0.06f * lfo * lun));
-			nvgStrokeColor(vg, nvgTransRGBA(awLavender, (int) (45 + 160 * lun))); nvgStroke(vg);
+			nvgStrokeColor(vg, nvgTransRGBA(awLavender, (int) (50 + 160 * lun))); nvgStroke(vg);
+			// sparkles on the three points of the triangle, brighter with the elixir
+			for (int k = 0; k < 3; k++) {
+				float an = -M_PI / 2.f + k * 2.f * M_PI / 3.f;
+				Vec q = Vec(c.x + r * std::cos(an), c.y + r * std::sin(an));
+				float tw = 0.5f + 0.5f * std::sin(twinkle * (2.1f + 0.6f * k) + 2.f * k);
+				float L = (1.0f + 1.6f * el) * (0.7f + 0.5f * tw) * mm;
+				float w = L * 0.22f;
+				int al = (int) (90 + 160 * std::max(el, 0.25f) * (0.6f + 0.4f * tw));
+				NVGpaint g = nvgRadialGradient(vg, q.x, q.y, 0, L * 2.f, nvgTransRGBA(awMagenta, al / 3), nvgTransRGBA(awMagenta, 0));
+				nvgBeginPath(vg); nvgCircle(vg, q.x, q.y, L * 2.f); nvgFillPaint(vg, g); nvgFill(vg);
+				nvgBeginPath(vg);
+				nvgMoveTo(vg, q.x, q.y - L); nvgLineTo(vg, q.x + w, q.y - w); nvgLineTo(vg, q.x + L, q.y);
+				nvgLineTo(vg, q.x + w, q.y + w); nvgLineTo(vg, q.x, q.y + L); nvgLineTo(vg, q.x - w, q.y + w);
+				nvgLineTo(vg, q.x - L, q.y); nvgLineTo(vg, q.x - w, q.y - w); nvgClosePath(vg);
+				nvgFillColor(vg, nvgTransRGBA(awMagenta, al)); nvgFill(vg);
+			}
+			// the ouroboros: a serpent biting its tail, turning faster and brighter with the echoes
+			const float rs = 12.2f * mm;
+			snake += dt * (0.08f + 1.2f * echo);
+			const int segs = 64;
+			const float gap = 0.35f;   // the mouth, where the head meets the tail
+			for (int k = 0; k < segs; k++) {
+				float u0 = gap + (2.f * M_PI - gap) * k / segs, u1 = gap + (2.f * M_PI - gap) * (k + 1) / segs;
+				float body = 0.4f + 1.1f * std::sin(M_PI * (float) k / segs);   // thin tail, thick middle
+				nvgBeginPath(vg);
+				nvgArc(vg, c.x, c.y, rs, u0 + snake, u1 + snake, NVG_CW);
+				nvgStrokeColor(vg, nvgTransRGBA(k % 4 < 2 ? awViolet : awLavender, (int) (70 + 150 * std::max(echo, 0.15f))));
+				nvgStrokeWidth(vg, body * mm * 0.55f);
+				nvgStroke(vg);
+			}
+			// the head, just before the tail
+			{
+				float hu = gap + 2.f * M_PI - 0.02f + snake;
+				Vec h = Vec(c.x + rs * std::cos(hu), c.y + rs * std::sin(hu));
+				nvgBeginPath(vg); nvgEllipse(vg, h.x, h.y, 1.0f * mm, 0.8f * mm);
+				nvgFillColor(vg, nvgTransRGBA(awMagenta, (int) (120 + 130 * std::max(echo, 0.15f)))); nvgFill(vg);
+			}
 		}
 
 		// sun (left) and moon (right)
@@ -239,7 +281,7 @@ struct AlchemyDisplay : TransparentWidget {
 
 // ---------------------------------------------------------------- panel (16 HP)
 
-static const float kCutX = 15.0f, kElxX = 66.0f, kRowY = 57.6f, kFiltY = 80.2f, kEthY = 99.4f, kJackY = 116.8f;
+static const float kCutX = 15.0f, kElxX = 66.0f, kRowY = 57.6f, kFiltY = 80.0f, kEthY = 100.4f, kJackY = 117.4f;
 static const float kEthX[4] = {11.8f, 31.0f, 50.3f, 69.5f};
 static const float kFiltX[3] = {12.6f, 31.5f, 50.4f};
 
@@ -250,21 +292,21 @@ struct AlchemyLabels : TransparentWidget {
 		NVGcontext* vg = args.vg;
 		NVGcolor label = nvgTransRGBA(awLilac, 200);
 		NVGcolor out = nvgTransRGBA(awMagenta, 230);
-		awTitle(vg, font, kAlC, "ALCHEMY", 0.25f);
+		awTitle(vg, font, kAlC, "ALCHIMIA", 0.25f);
 		awText(vg, font, 7.2f, label, Vec(kCutX, kRowY - 8.0f), "CUTOFF");
 		awText(vg, font, 6.2f, label, Vec(29.0f, kRowY - 6.3f), "CV");
 		awText(vg, font, 6.4f, label, Vec(45.0f, kRowY - 6.3f), "FM");
 		awText(vg, font, 7.2f, label, Vec(kElxX, kRowY - 10.8f), "ELIXIR");
-		awGroupBox(vg, font, 2.2f, 69.4f, 58.6f, 17.f, "FILTER", awLavender);
+		awGroupBox(vg, font, 2.2f, 68.6f, 58.6f, 18.4f, "FILTER", awLavender);
 		const char* fl[3] = {"IGNIS", "RES", "MORPH"};
-		for (int i = 0; i < 3; i++) awText(vg, font, 7.2f, label, Vec(kFiltX[i], kFiltY - 6.2f), fl[i]);
-		awText(vg, font, 7.2f, label, Vec(70.7f, kFiltY - 6.2f), "MIX");
-		awGroupBox(vg, font, 2.2f, 88.6f, 76.88f, 17.f, "ETHER", awMagenta);
+		for (int i = 0; i < 3; i++) awText(vg, font, 7.2f, label, Vec(kFiltX[i], kFiltY - 6.5f), fl[i]);
+		awText(vg, font, 7.2f, label, Vec(70.7f, kFiltY - 6.5f), "MIX");
+		awGroupBox(vg, font, 2.2f, 89.0f, 76.88f, 18.4f, "ETHER", awMagenta);
 		const char* el[4] = {"LUNA", "SOL", "AETHER", "OUROBOROS"};
-		for (int i = 0; i < 4; i++) awText(vg, font, 7.2f, label, Vec(kEthX[i], kEthY - 6.2f), el[i]);
+		for (int i = 0; i < 4; i++) awText(vg, font, 7.2f, label, Vec(kEthX[i], kEthY - (i == 3 ? 7.5f : 6.5f)), el[i]);
 		const float jx[6] = {8.0f, 18.0f, 32.0f, 42.8f, 59.2f, 70.0f};
 		const char* jl[6] = {"MORPH", "ELIXIR", "IN L", "IN R", "OUT L", "OUT R"};
-		for (int i = 0; i < 6; i++) awText(vg, font, 6.2f, i < 4 ? label : out, Vec(jx[i], kJackY - 6.2f), jl[i]);
+		for (int i = 0; i < 6; i++) awText(vg, font, 6.2f, i < 4 ? label : out, Vec(jx[i], kJackY - 6.3f), jl[i]);
 		awBrand(vg, font, kAlC);
 	}
 };
@@ -301,4 +343,4 @@ struct AlchemyWidget : ModuleWidget {
 	}
 };
 
-Model* modelAlchemy = createModel<Alchemy, AlchemyWidget>("Alchemy");
+Model* modelAlchemy = createModel<Alchemy, AlchemyWidget>("Alchimia");

@@ -249,7 +249,7 @@ struct VenusRose : Module {
 					int idx = (linePos % 2) ? pos : (pos + 3) % 6;
 					int tone = point + 2 * (idx % 3);                     // SCALE[j], SCALE[j+2], SCALE[j+4]
 					noteV = scaleV(tone) + (idx >= 3 ? 1.f : 0.f);        // second octave
-					noteCount++;   // was hidden at the end of the comment above, so Lines never fired the gate
+					noteCount++;   // a new note: fires the gate
 					sinceNote = 0.f;
 				}
 			} break;

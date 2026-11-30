@@ -10,9 +10,17 @@
 
 static const char* const kIntervalNames[4] = {"OCTAVE", "FIFTH", "OCTAVE + FIFTH", "OCTAVE BELOW"};
 
+// clean up to ±5 V, then a soft knee that never goes past ±8 V
+static inline float softKnee(float x) {
+	float a = std::fabs(x);
+	if (a <= 1.f) return x;
+	float y = 1.f + 0.6f * std::tanh((a - 1.f) / 0.6f);
+	return x > 0.f ? y : -y;
+}
+
 struct Ametista : Module {
 	enum ParamId {
-		SHIMMER_PARAM, INTERVAL_PARAM, MIX_PARAM, CHIMES_PARAM, REFRACTION_PARAM,
+		SHIMMER_PARAM, INTERVAL_PARAM, MIX_PARAM, CHIMES_PARAM, REFRACTION_PARAM, CHIME_LEVEL_PARAM, CHIME_OCT_PARAM,
 		GEODE_PARAM, GLOW_PARAM, DISTANCE_PARAM, CLARITY_PARAM,
 		BLOOM_PARAM, DRIFT_PARAM, MIST_PARAM, HAZE_PARAM,
 		CRYSTALLIZE_PARAM,
@@ -34,15 +42,18 @@ struct Ametista : Module {
 		config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
 		configParam(SHIMMER_PARAM, 0.f, 1.f, 0.4f, "Shimmer (how much of the tail climbs)", "%", 0.f, 100.f);
 		configSwitch(INTERVAL_PARAM, 0.f, 3.f, 0.f, "Shimmer interval", {"Octave", "Fifth", "Octave + fifth", "Octave below"});
-		configParam(MIX_PARAM, 0.f, 1.f, 0.5f, "Mix", "%", 0.f, 100.f);
-		configParam(CHIMES_PARAM, 0.f, 1.f, 0.35f, "Chimes (glass bells on the notes that come in)", "%", 0.f, 100.f);
+		configParam(MIX_PARAM, 0.f, 1.f, 0.5f, "Mix (half way: dry and tail both full; full turn: mostly tail)", "%", 0.f, 100.f);
+		configParam(CHIMES_PARAM, 0.f, 1.f, 0.35f, "Chimes (how often glass bells ring on the notes that come in)", "%", 0.f, 100.f);
+		configParam(CHIME_LEVEL_PARAM, 0.f, 1.f, 0.5f, "Chime level", "%", 0.f, 100.f);
+		configSwitch(CHIME_OCT_PARAM, 0.f, 2.f, 1.f, "Chime octave", {"Low", "Middle", "High"});
+		getParamQuantity(CHIME_OCT_PARAM)->snapEnabled = true;
 		configParam(REFRACTION_PARAM, 0.f, 1.f, 0.7f, "Refraction (stereo spread of the chimes)", "%", 0.f, 100.f);
 		configParam(GEODE_PARAM, 0.f, 1.f, 0.6f, "Geode (size of the space)", "%", 0.f, 100.f);
 		configParam(GLOW_PARAM, 0.f, 1.f, 0.5f, "Glow (decay, RT60)", " s", 40.f / 0.6f, 0.6f);
 		configParam(DISTANCE_PARAM, 0.f, 1.f, 0.1f, "Distance (pre-delay)", " ms", 0.f, 500.f);
 		configParam(CLARITY_PARAM, 0.f, 1.f, 0.6f, "Clarity (dark ... bright)", " Hz", 16000.f / 1500.f, 1500.f);
-		configParam(BLOOM_PARAM, 0.f, 1.f, 0.3f, "Bloom (the tail grows slowly)", "%", 0.f, 100.f);
-		configParam(DRIFT_PARAM, 0.f, 1.f, 0.3f, "Drift (movement in the tail)", "%", 0.f, 100.f);
+		configParam(BLOOM_PARAM, 0.f, 1.f, 0.3f, "Dawn (the tail rises slowly, like light in the stone)", "%", 0.f, 100.f);
+		configParam(DRIFT_PARAM, 0.f, 1.f, 0.3f, "Radiance (slow light moving inside the tail)", "%", 0.f, 100.f);
 		configParam(MIST_PARAM, 0.f, 1.f, 0.5f, "Mist (density of the tail)", "%", 0.f, 100.f);
 		configParam(HAZE_PARAM, 0.f, 1.f, 0.4f, "Haze (slow, soft movement and width of the tail)", "%", 0.f, 100.f);
 		configSwitch(CRYSTALLIZE_PARAM, 0.f, 1.f, 0.f, "Crystallize (hold the tail forever)", {"Off", "On"});
@@ -69,6 +80,8 @@ struct Ametista : Module {
 			p.shimmer = knob(SHIMMER_PARAM, SHIMMER_INPUT);
 			p.interval = (int) params[INTERVAL_PARAM].getValue();
 			p.chimes = knob(CHIMES_PARAM, CHIMES_INPUT);
+			p.chimeLevel = params[CHIME_LEVEL_PARAM].getValue();
+			p.chimeOct = (int) params[CHIME_OCT_PARAM].getValue() - 2;
 			p.refraction = params[REFRACTION_PARAM].getValue();
 			p.geode = params[GEODE_PARAM].getValue();
 			p.glow = params[GLOW_PARAM].getValue();
@@ -84,14 +97,22 @@ struct Ametista : Module {
 		}
 		blockCount--;
 		// Rack audio is ±5 V; the reverb works around ±1
-		float inL = inputs[IN_L_INPUT].getVoltage() * 0.2f;
-		float inR = inputs[IN_R_INPUT].isConnected() ? inputs[IN_R_INPUT].getVoltage() * 0.2f : inL;
+		// a polyphonic cable is summed (all voices), at about the loudness of one
+		auto polySum = [&](Input& in) {
+			int ch = in.getChannels();
+			return ch > 1 ? in.getVoltageSum() / std::sqrt((float) ch) : in.getVoltage();
+		};
+		float inL = polySum(inputs[IN_L_INPUT]) * 0.2f;
+		float inR = inputs[IN_R_INPUT].isConnected() ? polySum(inputs[IN_R_INPUT]) * 0.2f : inL;
 		float wl, wr;
 		rev.process(inL, inR, p, wl, wr);
-		mixS += (params[MIX_PARAM].getValue() - mixS) * 0.001f;   // smoothed: no zipper
-		float gd = std::cos(mixS * 1.5707963f), gw = std::sin(mixS * 1.5707963f);   // equal power
-		outputs[OUT_L_OUTPUT].setVoltage(5.f * std::tanh(inL * gd + wl * gw));
-		outputs[OUT_R_OUTPUT].setVoltage(5.f * std::tanh(inR * gd + wr * gw));
+		// full turn = 90 %: a little of the dry sound always stays
+		mixS += (params[MIX_PARAM].getValue() * 0.9f - mixS) * 0.001f;   // smoothed: no zipper
+		// the dry sound stays whole up to half way while the tail comes in; past half way the dry fades
+		// (a crossfade would take the dry down too early and the whole sound would feel smaller)
+		float gd = std::min(1.f, 2.f * (1.f - mixS)), gw = std::min(1.f, 2.f * mixS);
+		outputs[OUT_L_OUTPUT].setVoltage(5.f * softKnee(inL * gd + wl * gw));
+		outputs[OUT_R_OUTPUT].setVoltage(5.f * softKnee(inR * gd + wr * gw));
 	}
 };
 
@@ -243,10 +264,14 @@ struct AmetistaDisplay : TransparentWidget {
 // ---------------------------------------------------------------- panel (18 HP)
 
 static const float kAmW = 91.44f, kAmC = 45.72f;
-static const float kScrX = 20.72f, kScrY = 13.f, kScrW = 50.f, kScrH = 36.f;
+static const float kScrX = 20.72f, kScrY = 13.f, kScrW = 50.f, kScrH = 34.f;
 static const float kSideL = 9.8f, kSideR = 81.64f;
 static const float kAmCol4[4] = {13.6f, 35.0f, 56.4f, 77.8f};
 static const float kJackY = 116.8f;
+// every label sits 1.4 mm above the top of its control
+static const float kRowY = 59.4f;                 // crystallize | SHIMMER | interval | mix
+static const float kSpaceY = 68.2f, kEtherY = 88.2f, kBoxH = 18.4f;
+static const float kSpaceKnobY = kSpaceY + 11.1f, kEtherKnobY = kEtherY + 11.1f;
 static const float kCvX[3] = {8.4f, 18.6f, 28.8f};
 static const float kInX[2] = {44.6f, 55.4f};
 static const float kOutX[2] = {71.3f, 82.1f};
@@ -260,21 +285,24 @@ struct AmetistaLabels : TransparentWidget {
 		NVGcolor out = nvgTransRGBA(awMagenta, 230);
 		awTitle(vg, font, kAmC, "AMETISTA", 0.25f);
 		// beside the screen: the chimes and their spread
-		awText(vg, font, 7.2f, label, Vec(kSideL, 24.1f), "CHIMES");
-		awText(vg, font, 7.2f, label, Vec(kSideR, 24.1f), "REFRACTION");
+		awText(vg, font, 7.2f, label, Vec(kSideL, 23.4f), "CHIMES");
+		awText(vg, font, 7.2f, label, Vec(kSideR, 23.4f), "REFRACTION");
+		// under them: how loud the bells are, and in which octave they ring
+		awText(vg, font, 6.4f, label, Vec(kSideL, 38.2f), "LEVEL");
+		awText(vg, font, 6.4f, label, Vec(kSideR, 38.2f), "OCTAVE");
 		// shimmer row: crystallize (button + gate) | SHIMMER | interval + mix
-		awText(vg, font, 6.4f, nvgTransRGBA(awMagenta, 210), Vec(15.0f, 55.4f), "CRYSTALLIZE");
-		awText(vg, font, 7.2f, label, Vec(kAmC, 51.8f), "SHIMMER");
-		awText(vg, font, 6.4f, label, Vec(66.8f, 55.4f), "INTERVAL");
-		awText(vg, font, 7.2f, label, Vec(80.2f, 53.9f), "MIX");
-		awGroupBox(vg, font, 2.2f, 70.0f, kAmW - 4.4f, 17.0f, "SPACE", awLavender);
+		awText(vg, font, 6.4f, nvgTransRGBA(awMagenta, 210), Vec(15.0f, kRowY - 6.7f), "CRYSTALLIZE");
+		awText(vg, font, 7.2f, label, Vec(kAmC, kRowY - 9.6f), "SHIMMER");
+		awText(vg, font, 6.4f, label, Vec(66.8f, kRowY - 6.1f), "INTERVAL");
+		awText(vg, font, 7.2f, label, Vec(80.2f, kRowY - 7.6f), "MIX");
+		awGroupBox(vg, font, 2.2f, kSpaceY, kAmW - 4.4f, kBoxH, "SPACE", awLavender);
 		const char* sp[4] = {"GEODE", "GLOW", "DISTANCE", "CLARITY"};
-		for (int i = 0; i < 4; i++) awText(vg, font, 7.2f, label, Vec(kAmCol4[i], 74.6f), sp[i]);
-		awGroupBox(vg, font, 2.2f, 89.4f, kAmW - 4.4f, 17.0f, "ETHER", awMagenta);
-		const char* et[4] = {"BLOOM", "DRIFT", "MIST", "HAZE"};
-		for (int i = 0; i < 4; i++) awText(vg, font, 7.2f, label, Vec(kAmCol4[i], 94.0f), et[i]);
+		for (int i = 0; i < 4; i++) awText(vg, font, 7.2f, label, Vec(kAmCol4[i], kSpaceKnobY - 7.6f), sp[i]);
+		awGroupBox(vg, font, 2.2f, kEtherY, kAmW - 4.4f, kBoxH, "ETHER", awMagenta);
+		const char* et[4] = {"DAWN", "RADIANCE", "MIST", "HAZE"};
+		for (int i = 0; i < 4; i++) awText(vg, font, 7.2f, label, Vec(kAmCol4[i], kEtherKnobY - 7.6f), et[i]);
 		// jacks: CV on their own, IN and OUT on soft backgrounds (no border)
-		const float jl = kJackY - 6.2f;
+		const float jl = kJackY - 6.7f;
 		const char* cv[3] = {"SHIM", "CHIMES", "MIST"};
 		for (int i = 0; i < 3; i++) awText(vg, font, 6.2f, label, Vec(kCvX[i], jl), cv[i]);
 		awText(vg, font, 6.4f, label, Vec(kInX[0], jl), "IN L");
@@ -300,17 +328,19 @@ struct AmetistaWidget : ModuleWidget {
 
 		addParam(createParamCentered<AwKnob>(mm2px(Vec(kSideL, 31.0f)), module, Ametista::CHIMES_PARAM));
 		addParam(createParamCentered<AwKnob>(mm2px(Vec(kSideR, 31.0f)), module, Ametista::REFRACTION_PARAM));
-		addParam(createParamCentered<AwToggle>(mm2px(Vec(9.6f, 60.8f)), module, Ametista::CRYSTALLIZE_PARAM));
-		addInput(createInputCentered<AwPortIn>(mm2px(Vec(20.4f, 60.8f)), module, Ametista::CRYSTALLIZE_INPUT));
-		addParam(createParamCentered<AwKnobLarge>(mm2px(Vec(kAmC, 60.8f)), module, Ametista::SHIMMER_PARAM));
-		addParam(createParamCentered<AwKnobSmall>(mm2px(Vec(66.8f, 60.8f)), module, Ametista::INTERVAL_PARAM));
-		addParam(createParamCentered<AwKnob>(mm2px(Vec(80.2f, 60.8f)), module, Ametista::MIX_PARAM));
+		addParam(createParamCentered<AwKnobSmall>(mm2px(Vec(kSideL, 44.3f)), module, Ametista::CHIME_LEVEL_PARAM));
+		addParam(createParamCentered<AwKnobSmall>(mm2px(Vec(kSideR, 44.3f)), module, Ametista::CHIME_OCT_PARAM));
+		addParam(createParamCentered<AwToggle>(mm2px(Vec(9.6f, kRowY)), module, Ametista::CRYSTALLIZE_PARAM));
+		addInput(createInputCentered<AwPortIn>(mm2px(Vec(20.4f, kRowY)), module, Ametista::CRYSTALLIZE_INPUT));
+		addParam(createParamCentered<AwKnobLarge>(mm2px(Vec(kAmC, kRowY)), module, Ametista::SHIMMER_PARAM));
+		addParam(createParamCentered<AwKnobSmall>(mm2px(Vec(66.8f, kRowY)), module, Ametista::INTERVAL_PARAM));
+		addParam(createParamCentered<AwKnob>(mm2px(Vec(80.2f, kRowY)), module, Ametista::MIX_PARAM));
 
 		const int sp[4] = {Ametista::GEODE_PARAM, Ametista::GLOW_PARAM, Ametista::DISTANCE_PARAM, Ametista::CLARITY_PARAM};
 		const int et[4] = {Ametista::BLOOM_PARAM, Ametista::DRIFT_PARAM, Ametista::MIST_PARAM, Ametista::HAZE_PARAM};
 		for (int i = 0; i < 4; i++) {
-			addParam(createParamCentered<AwKnob>(mm2px(Vec(kAmCol4[i], 80.8f)), module, sp[i]));
-			addParam(createParamCentered<AwKnob>(mm2px(Vec(kAmCol4[i], 100.2f)), module, et[i]));
+			addParam(createParamCentered<AwKnob>(mm2px(Vec(kAmCol4[i], kSpaceKnobY)), module, sp[i]));
+			addParam(createParamCentered<AwKnob>(mm2px(Vec(kAmCol4[i], kEtherKnobY)), module, et[i]));
 		}
 		const int cv[3] = {Ametista::SHIMMER_INPUT, Ametista::CHIMES_INPUT, Ametista::MIST_INPUT};
 		for (int i = 0; i < 3; i++) addInput(createInputCentered<AwPortIn>(mm2px(Vec(kCvX[i], kJackY)), module, cv[i]));

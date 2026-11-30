@@ -7,8 +7,7 @@
 // A mandala with N petals only holds the harmonics m = 1 + k*N (k = -6 ... +6):
 // the symmetry chooses the timbre. Negative m = a circle turning backwards.
 //
-// Header only and free of Rack, so the same code can go into the VST later.
-// Ported from the web study "Mandala Synthesis" (28/11/2026); differences are marked "vcv:".
+// Header only and free of Rack.
 #pragma once
 #include <cmath>
 #include <algorithm>
@@ -24,7 +23,7 @@ struct MandalaParams {
 	float bloom = 0.55f;     // outer circles: 0 ... 0.95
 	float spin = 0.f;        // -1 = only backward circles, 0 = both, +1 = only forward
 	float drift = 0.f;       // 0 = closed mandala; otherwise the circles never meet again (bells)
-	float soft = 0.4f;       // vcv: high circles quieter (amplitude / |m|^soft); stops the glassy shrill
+	float soft = 0.4f;       // high circles quieter (amplitude / |m|^soft); stops the glassy shrill
 	float breath = 0.3f;     // petals open and close (LFO 0.13 Hz on bloom)
 	int view = 0;            // 0 TRACE, 1 SPIRO, 2 MANDALA: each view has its own sound
 	float draw = 1.2f;       // SPIRO: seconds for all the circles to enter
@@ -32,7 +31,7 @@ struct MandalaParams {
 	float mirror = 0.7f;     // MANDALA: level of the mirrored twin
 	float rings = 0.6f;      // MANDALA: octaves above and below
 	float beatCents = 4.f;   // MANDALA: detune of the twin (slow swaying)
-	float binauralHz = 0.f;  // vcv: right ear this many Hz higher than the left (headphones)
+	float binauralHz = 0.f;  // binaural beat in Hz: the ears are detuned by ±half of it (headphones)
 };
 
 // SPIRO: the circle of rank r enters at r/6 of the draw time, with a small accent,
@@ -200,11 +199,14 @@ struct MandalaVoice {
 		}
 		float g = env * comp;
 		zr *= g; zi *= g;
-		// binaural: the right ear hears the mandala turned at binauralInc per sample:
-		// forward circles a few Hz higher, backward ones a few Hz lower -> a slow beat between the ears
-		float c = std::cos(binauralInc), s = std::sin(binauralInc);
+		// binaural: the two ears hear the mandala turned in opposite directions, half of
+		// binauralInc each (left down, right up): every partial differs by the full beat
+		// between the ears while the pitch in the middle stays where it is
+		float c = std::cos(0.5f * binauralInc), s = std::sin(0.5f * binauralInc);
 		float t = binC * c - binS * s; binS = binC * s + binS * c; binC = t;
 		br = zr * binC - zi * binS; bi = zr * binS + zi * binC;
+		float lr = zr * binC + zi * binS, li = zi * binC - zr * binS;
+		zr = lr; zi = li;
 		if (gate == 0.f && env < 1e-5f) live = false;
 	}
 };
@@ -215,7 +217,7 @@ struct MandalaVoice {
 struct Orbiter {
 	float buf[2][64] = {};
 	int w = 0;
-	float lp[2] = {};
+	float lp[2] = {}, sh[2] = {};
 
 	void process(float sr, float angle, float width, float zr, float zi, float br, float bi, float& outL, float& outR) {
 		// each ear gets the voice as one source (cos + sin of the same circle never cancel);
@@ -234,11 +236,18 @@ struct Orbiter {
 		};
 		float xl = rd(0, std::max(0.f, sa) * itd), xr = rd(1, std::max(0.f, -sa) * itd);
 		w = (w + 1) & 63;
-		float cLP = 1.f - std::exp(-kTau * 2200.f / sr);   // behind you a source sounds darker
+		// head shadow: the ear on the far side loses the highs (the head is in the way)
+		float cShadow = 1.f - std::exp(-kTau * 1600.f / sr);
+		sh[0] += (xl - sh[0]) * cShadow; sh[1] += (xr - sh[1]) * cShadow;
+		float farL = width * std::max(0.f, sa), farR = width * std::max(0.f, -sa);
+		xl += (sh[0] - xl) * farL * 0.7f; xr += (sh[1] - xr) * farR * 0.7f;
+		// behind you a source sounds darker and a little softer
+		float cLP = 1.f - std::exp(-kTau * 2200.f / sr);
 		lp[0] += (xl - lp[0]) * cLP; lp[1] += (xr - lp[1]) * cLP;
-		xl += (lp[0] - xl) * rear * 0.75f; xr += (lp[1] - xr) * rear * 0.75f;
-		outL = (1.f - width) * zr + width * gL * xl;
-		outR = (1.f - width) * bi + width * gR * xr;
+		xl += (lp[0] - xl) * rear * 0.8f; xr += (lp[1] - xr) * rear * 0.8f;
+		float back = 1.f - 0.25f * rear;
+		outL = (1.f - width) * zr + width * gL * xl * back;
+		outR = (1.f - width) * bi + width * gR * xr * back;
 	}
 };
 

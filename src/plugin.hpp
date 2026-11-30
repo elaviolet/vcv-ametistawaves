@@ -11,5 +11,8 @@ extern Model* modelVenusRose;
 extern Model* modelStellarMandala;
 extern Model* modelAmetista;
 extern Model* modelAlchemy;
+extern Model* modelCelestia;
+extern Model* modelHarmono;
+extern Model* modelBlank8;
 
 #include "AwComponents.hpp"

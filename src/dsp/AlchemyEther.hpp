@@ -80,8 +80,10 @@ public:
 			air_[c] = airBand_[c] = 0.f;
 			dc_[c] = 0.f;
 		}
-		echo_.init((int)(sr * (kEchoR + kEchoModMax)) + 8);
-		echoDamp_ = echoLow_ = 0.f;
+		for (int c = 0; c < 2; c++) {
+			echo_[c].init((int)(sr * (kEchoR + kEchoModMax)) + 8);
+			echoDamp_[c] = echoLow_[c] = 0.f;
+		}
 		combPh_ = 0.f; solPh_ = 0.25f; echoPh_ = 0.6f;
 		kCombDamp_ = awCoef48(0.45f, sr);
 		kCombLow_ = awCoef48(0.03f, sr);
@@ -96,13 +98,15 @@ public:
 	// Recompute block-rate values. Call every few samples.
 	void setParams(const AlchemyParams& p) {
 		const float e = clamp01(p.elixir);
-		// the elixir lifts every colour together
-		const float luna = clamp01(p.luna + 0.5f * e);
-		const float sol = clamp01(p.sol + 0.5f * e);
-		const float aeth = clamp01(p.aether + 0.35f * e);
-		const float ouro = clamp01(p.ouroboros + 0.5f * e);
+		// the elixir transmutes everything at once: every colour rises, the movements speed
+		// up, a little warmth is added and the serpent's tail grows longer
+		const float luna = clamp01(p.luna + 0.8f * e);
+		const float sol = clamp01(p.sol + 0.8f * e);
+		const float aeth = clamp01(p.aether + 0.6f * e);
+		const float ouro = clamp01(p.ouroboros + 0.6f * e);
+		elixir_ = e;
 
-		drive_ = clamp01(p.ignis);
+		drive_ = clamp01(p.ignis + 0.25f * e);
 		driveK_ = 1.f + 6.f * drive_ * drive_;
 		driveNorm_ = 1.f / std::tanh(driveK_);
 
@@ -113,17 +117,17 @@ public:
 		for (int c = 0; c < 2; c++) filt_[c].set(cutoff_, sr_, svfK_);
 
 		// the further a colour is turned, the wider its movement; the elixir also speeds them up
-		rate_ = 1.f + 2.f * e;
+		rate_ = 1.f + 3.f * e;
 		combDepth_ = 0.4f + 0.3f * luna;
 		solOct_ = 0.55f + 1.45f * sol;
 		echoModS_ = 0.006f + 0.014f * ouro;
 		combMix_ = 0.6f * luna;
-		combFb_ = std::min(0.35f + 0.25f * luna + 0.1f * e, 0.7f);
+		combFb_ = std::min(0.35f + 0.25f * luna + 0.15f * e, 0.75f);
 		solMix_ = 0.75f * sol;
 		solK_ = 2.f - 0.9f * sol;          // gentle peak, never sharp
 		airGain_ = 0.5f * aeth * aeth;
-		echoSend_ = 0.6f * ouro;
-		echoFb_ = std::min(0.3f + 0.3f * ouro + 0.12f * e, 0.72f);
+		echoSend_ = 0.75f * ouro;
+		echoFb_ = 0.45f + 0.35f * ouro + 0.1f * e;   // up to 0.9: the loop is limited inside
 	}
 
 	void process(float inL, float inR, float& outL, float& outR) {
@@ -186,13 +190,22 @@ public:
 			y[c] = s;
 		}
 
-		// OUROBOROS: two-tap stereo echo, darker at every repeat
+		// OUROBOROS: the serpent. Each side echoes what came from that side (positions are
+		// kept), then every repeat crosses to the other side, so the echoes circle around;
+		// each turn is darker and wavers like tape, and the loop eats its own tail softly
 		echoMod_ += echoModStep_;
-		const float tL = echo_.read(kEchoL * sr_ + echoMod_);
-		const float tR = echo_.read(kEchoR * sr_ - echoMod_);
-		echoDamp_ += kEchoDamp_ * ((tL + tR) * 0.5f - echoDamp_);
-		echoLow_ += kEchoLow_ * (echoDamp_ - echoLow_);
-		echo_.write((y[0] + y[1]) * 0.5f * (echoSend_ > 0.f ? 1.f : 0.f) + (echoDamp_ - echoLow_) * echoFb_);
+		const float tL = echo_[0].read(kEchoL * sr_ + echoMod_);
+		const float tR = echo_[1].read(kEchoR * sr_ - echoMod_);
+		const float t[2] = {tL, tR};
+		for (int c = 0; c < 2; c++) {
+			echoDamp_[c] += kEchoDamp_ * (t[c] - echoDamp_[c]);
+			echoLow_[c] += kEchoLow_ * (echoDamp_[c] - echoLow_[c]);
+		}
+		const float in = echoSend_ > 0.f ? 1.f : 0.f;
+		for (int c = 0; c < 2; c++) {
+			float fb = (echoDamp_[1 - c] - echoLow_[1 - c]) * echoFb_;   // from the other side: the circle
+			echo_[c].write(y[c] * in + std::tanh(fb * 1.2f) / 1.2f);
+		}
 		lastEcho_ = 0.5f * (std::fabs(tL) + std::fabs(tR));
 		outL = y[0] + tL * echoSend_;
 		outR = y[1] + tR * echoSend_;
@@ -212,6 +225,7 @@ public:
 	float solK() const { return solK_; }
 	float airGain() const { return airGain_; }
 	float echoSend() const { return echoSend_; }
+	float elixir() const { return elixir_; }
 	static float combHz() { return kCombHz; }
 	float combDepth() const { return combDepth_; }
 
@@ -223,11 +237,11 @@ private:
 	static constexpr float kEchoL = 0.31f, kEchoR = 0.47f, kEchoModMax = 0.02f, kEchoLfo = 0.11f;
 
 	float sr_ = 48000.f, invSr_ = 1.f / 48000.f;
-	FracDelay comb_[2], echo_;
+	FracDelay comb_[2], echo_[2];
 	ZdfSvf filt_[2], sol_[2];
 	float combDamp_[2] = {}, combLow_[2] = {}, combLfo_[2] = {}, combLfoStep_[2] = {};
 	float air_[2] = {}, airBand_[2] = {}, dc_[2] = {}, solFc_[2] = {kSolHz, kSolHz};
-	float echoDamp_ = 0.f, echoLow_ = 0.f, echoMod_ = 0.f, echoModStep_ = 0.f, lastEcho_ = 0.f;
+	float echoDamp_[2] = {}, echoLow_[2] = {}, echoMod_ = 0.f, echoModStep_ = 0.f, lastEcho_ = 0.f;
 	float combPh_ = 0.f, solPh_ = 0.25f, echoPh_ = 0.6f;
 	float kCombDamp_ = 0.45f, kCombLow_ = 0.03f, kAir_ = 0.3f, kAirBand_ = 0.55f;
 	float kEchoDamp_ = 0.3f, kEchoLow_ = 0.02f, kDc_ = 0.0015f;
@@ -235,7 +249,7 @@ private:
 	float svfK_ = 2.f, cutoff_ = 20000.f, morph_ = 0.f;
 	float combMix_ = 0.f, combFb_ = 0.35f, solMix_ = 0.f, solK_ = 2.f;
 	float airGain_ = 0.f, echoSend_ = 0.f, echoFb_ = 0.3f;
-	float rate_ = 1.f, combDepth_ = 0.4f, solOct_ = 0.55f, echoModS_ = 0.006f;
+	float elixir_ = 0.f, rate_ = 1.f, combDepth_ = 0.4f, solOct_ = 0.55f, echoModS_ = 0.006f;
 	unsigned counter_ = 0;
 };
 

@@ -67,6 +67,13 @@ struct AwPortIn : SvgPort {
 	}
 };
 
+// smaller input for CV next to a knob (6.4 mm)
+struct AwPortSmall : SvgPort {
+	AwPortSmall() {
+		setSvg(Svg::load(asset::plugin(pluginInstance, "res/components/AwPortSmall.svg")));
+	}
+};
+
 struct AwPortOut : SvgPort {
 	AwPortOut() {
 		setSvg(Svg::load(asset::plugin(pluginInstance, "res/components/AwPortOut.svg")));
@@ -155,7 +162,7 @@ inline void awGroupBox(NVGcontext* vg, std::shared_ptr<window::Font> font, float
 static const float kAwTitleY = 7.2f, kAwTitleSize = 15.f;
 static const float kAwBrandY = 125.4f, kAwBrandSize = 7.6f;
 
-// a small crystal (as on the website) just left of a centred text
+// a small crystal just left of a centred text
 inline void awCrystalLogo(NVGcontext* vg, std::shared_ptr<window::Font> font, float size, const char* s, Vec centreMm) {
 	nvgFontFaceId(vg, font->handle);
 	nvgFontSize(vg, size);
