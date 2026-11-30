@@ -22,6 +22,8 @@ VCV Rack modules where sound meets sacred geometry: chords drawn as mandalas, pr
 
 A spatial polyphonic chord oscillator. One note in, a chord out: every voice is a mandala of circles turning on circles, and the mandala *is* the sound (horizontal position → left, vertical → right). Each circle is a harmonic: a mandala with N petals only holds the harmonics 1 + k·N, so the symmetry chooses the timbre. The screen draws exactly what you hear.
 
+<p align="center"><img src="docs/stellar-mandala.png" alt="Stellar Mandala panel" width="420"></p>
+
 ### Views (switch, top left)
 | | |
 |---|---|
@@ -87,6 +89,8 @@ SPIRO box: DRAW (how fast the circles enter) and LOOP (draw again by itself). YA
 
 A harmonograph, as an expander: place it **directly on the right of Stellar Mandala**. It draws the chord that sounds as swinging pendulums, each voice against the root at the ratio of their real frequencies.
 
+<p align="center"><img src="docs/harmono.png" alt="Harmono panel" width="180"></p>
+
 A pure ratio (3:2, 5:4…) closes the figure and it stands still; an equal-tempered interval is slightly off, never closes, and the figure turns at the speed of the beating. The screen shows the ratio and how far the interval is from pure, in cents.
 
 | | |
@@ -101,6 +105,8 @@ A pure ratio (3:2, 5:4…) closes the figure and it stands still; an equal-tempe
 ## Celestia
 
 A chord progression sequencer on the circle of fifths. Each clock tick counts a beat; after BEATS beats the next chord comes. Built to drive Stellar Mandala, but ROOT and TRIG work with any oscillator.
+
+<p align="center"><img src="docs/celestia.png" alt="Celestia panel" width="210"></p>
 
 | | |
 |---|---|
@@ -126,6 +132,8 @@ The screen shows the circle of fifths, the chord in the progression (roman numer
 
 An ethereal stereo filter: a warm drive, a classic morphing filter, then a colour stage of slow moving light.
 
+<p align="center"><img src="docs/alchimia.png" alt="Alchimia panel" width="240"></p>
+
 | | |
 |---|---|
 | CUTOFF | filter cutoff; CV input in 1 V/oct, FM input scaled by the small FM knob |
@@ -144,6 +152,8 @@ Inputs IN L / IN R (mono if only L is patched; polyphonic cables are summed), ou
 ## Ametista
 
 An ethereal shimmer reverb with glass chimes tuned to what you play.
+
+<p align="center"><img src="docs/ametista.png" alt="Ametista panel" width="270"></p>
 
 | | |
 |---|---|
@@ -171,7 +181,7 @@ Inputs IN L / IN R (mono if only L is patched; polyphonic cables are summed), ou
 A module that turns the **8-year dance of Venus and Earth** into modulation, events, a melody and a drone.
 Every 8 years Earth makes 8 orbits and Venus 13: they meet 5 times, and Venus draws a five-petalled rose in the sky.
 
-<p align="center"><img src="docs/venus-rose.png" alt="Venus Rose panel" width="300"></p>
+<p align="center"><img src="docs/venus-rose.png" alt="Venus Rose panel" width="180"></p>
 
 ### Controls
 | | |
@@ -205,6 +215,8 @@ To see the whole rose in a scope (X/Y mode): EARTH view, high SPEED (about 3000 
 ## Blank 8 HP
 
 A blank panel with the seed of life and the eight phases of the moon.
+
+<p align="center"><img src="docs/blank.png" alt="Blank 8 HP panel" width="120"></p>
 
 ## Build
 With the [Rack SDK 2](https://vcvrack.com/manual/PluginDevelopmentTutorial):
