@@ -20,7 +20,7 @@ static inline float softKnee(float x) {
 
 struct Ametista : Module {
 	enum ParamId {
-		SHIMMER_PARAM, INTERVAL_PARAM, MIX_PARAM, CHIMES_PARAM, REFRACTION_PARAM, CHIME_LEVEL_PARAM, CHIME_OCT_PARAM,
+		SHIMMER_PARAM, INTERVAL_PARAM, MIX_PARAM, CHIMES_PARAM, REFRACTION_PARAM, CHIME_LEVEL_PARAM, CHIME_OCT_PARAM, INTERVAL_BUTTON_PARAM,
 		GEODE_PARAM, GLOW_PARAM, DISTANCE_PARAM, CLARITY_PARAM,
 		BLOOM_PARAM, DRIFT_PARAM, MIST_PARAM, HAZE_PARAM,
 		CRYSTALLIZE_PARAM,
@@ -42,11 +42,11 @@ struct Ametista : Module {
 		config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
 		configParam(SHIMMER_PARAM, 0.f, 1.f, 0.4f, "Shimmer (how much of the tail climbs)", "%", 0.f, 100.f);
 		configSwitch(INTERVAL_PARAM, 0.f, 3.f, 0.f, "Shimmer interval", {"Octave", "Fifth", "Octave + fifth", "Octave below"});
+		configButton(INTERVAL_BUTTON_PARAM, "Next shimmer interval (the name is shown on the screen)");
 		configParam(MIX_PARAM, 0.f, 1.f, 0.5f, "Mix (half way: dry and tail both full; full turn: mostly tail)", "%", 0.f, 100.f);
 		configParam(CHIMES_PARAM, 0.f, 1.f, 0.35f, "Chimes (how often glass bells ring on the notes that come in)", "%", 0.f, 100.f);
 		configParam(CHIME_LEVEL_PARAM, 0.f, 1.f, 0.5f, "Chime level", "%", 0.f, 100.f);
-		configSwitch(CHIME_OCT_PARAM, 0.f, 2.f, 1.f, "Chime octave", {"Low", "Middle", "High"});
-		getParamQuantity(CHIME_OCT_PARAM)->snapEnabled = true;
+		configSwitch(CHIME_OCT_PARAM, 0.f, 2.f, 1.f, "Chime octave", {"High", "Middle", "Low"});   // top of the switch = high
 		configParam(REFRACTION_PARAM, 0.f, 1.f, 0.7f, "Refraction (stereo spread of the chimes)", "%", 0.f, 100.f);
 		configParam(GEODE_PARAM, 0.f, 1.f, 0.6f, "Geode (size of the space)", "%", 0.f, 100.f);
 		configParam(GLOW_PARAM, 0.f, 1.f, 0.5f, "Glow (decay, RT60)", " s", 40.f / 0.6f, 0.6f);
@@ -74,14 +74,19 @@ struct Ametista : Module {
 
 	float knob(int prm, int in) { return clamp(params[prm].getValue() + inputs[in].getVoltage() / 10.f, 0.f, 1.f); }
 
+	dsp::BooleanTrigger intervalButton;
+
 	void process(const ProcessArgs& args) override {
+		// the button steps through the intervals: octave, fifth, octave + fifth, octave below
+		if (intervalButton.process(params[INTERVAL_BUTTON_PARAM].getValue() > 0.f))
+			params[INTERVAL_PARAM].setValue((float) (((int) params[INTERVAL_PARAM].getValue() + 1) % 4));
 		if (blockCount <= 0) {
 			blockCount = kBlock;
 			p.shimmer = knob(SHIMMER_PARAM, SHIMMER_INPUT);
 			p.interval = (int) params[INTERVAL_PARAM].getValue();
 			p.chimes = knob(CHIMES_PARAM, CHIMES_INPUT);
 			p.chimeLevel = params[CHIME_LEVEL_PARAM].getValue();
-			p.chimeOct = (int) params[CHIME_OCT_PARAM].getValue() - 2;
+			p.chimeOct = -(int) params[CHIME_OCT_PARAM].getValue();   // 0, -1, -2 octaves
 			p.refraction = params[REFRACTION_PARAM].getValue();
 			p.geode = params[GEODE_PARAM].getValue();
 			p.glow = params[GLOW_PARAM].getValue();
@@ -266,6 +271,7 @@ struct AmetistaDisplay : TransparentWidget {
 static const float kAmW = 91.44f, kAmC = 45.72f;
 static const float kScrX = 20.72f, kScrY = 13.f, kScrW = 50.f, kScrH = 34.f;
 static const float kSideL = 9.8f, kSideR = 81.64f;
+static const float kSideKnobY = 29.6f, kSideLabel2Y = 37.2f;   // big knobs, then LEVEL / OCTAVE
 static const float kAmCol4[4] = {13.6f, 35.0f, 56.4f, 77.8f};
 static const float kJackY = 116.8f;
 // every label sits 1.4 mm above the top of its control
@@ -285,15 +291,26 @@ struct AmetistaLabels : TransparentWidget {
 		NVGcolor out = nvgTransRGBA(awMagenta, 230);
 		awTitle(vg, font, kAmC, "AMETISTA", 0.25f);
 		// beside the screen: the chimes and their spread
-		awText(vg, font, 7.2f, label, Vec(kSideL, 23.4f), "CHIMES");
-		awText(vg, font, 7.2f, label, Vec(kSideR, 23.4f), "REFRACTION");
+		awText(vg, font, 7.2f, label, Vec(kSideL, kSideKnobY - 7.6f), "CHIMES");
+		awText(vg, font, 7.2f, label, Vec(kSideR, kSideKnobY - 7.6f), "REFRACTION");
 		// under them: how loud the bells are, and in which octave they ring
-		awText(vg, font, 6.4f, label, Vec(kSideL, 38.2f), "LEVEL");
-		awText(vg, font, 6.4f, label, Vec(kSideR, 38.2f), "OCTAVE");
+		awText(vg, font, 6.4f, label, Vec(kSideL, kSideLabel2Y), "LEVEL");
+		awText(vg, font, 6.4f, label, Vec(kSideR, kSideLabel2Y), "OCTAVE");
+		// beside the switch: three sparkles, the higher the octave the brighter
+		for (int i = 0; i < 3; i++) {
+			float y = mm2px(kSideLabel2Y + 7.1f + (i - 1) * 2.75f), x = mm2px(kSideR + 3.3f);
+			float L = mm2px(0.95f - 0.22f * i), w = L * 0.22f;
+			NVGcolor c = nvgTransRGBA(i == 0 ? awMagenta : awLilac, 230 - 55 * i);
+			nvgBeginPath(vg);
+			nvgMoveTo(vg, x, y - L); nvgLineTo(vg, x + w, y - w); nvgLineTo(vg, x + L, y);
+			nvgLineTo(vg, x + w, y + w); nvgLineTo(vg, x, y + L); nvgLineTo(vg, x - w, y + w);
+			nvgLineTo(vg, x - L, y); nvgLineTo(vg, x - w, y - w); nvgClosePath(vg);
+			nvgFillColor(vg, c); nvgFill(vg);
+		}
 		// shimmer row: crystallize (button + gate) | SHIMMER | interval + mix
 		awText(vg, font, 6.4f, nvgTransRGBA(awMagenta, 210), Vec(15.0f, kRowY - 6.7f), "CRYSTALLIZE");
 		awText(vg, font, 7.2f, label, Vec(kAmC, kRowY - 9.6f), "SHIMMER");
-		awText(vg, font, 6.4f, label, Vec(66.8f, kRowY - 6.1f), "INTERVAL");
+		awText(vg, font, 6.4f, label, Vec(66.8f, kRowY - 5.6f), "INTERVAL");
 		awText(vg, font, 7.2f, label, Vec(80.2f, kRowY - 7.6f), "MIX");
 		awGroupBox(vg, font, 2.2f, kSpaceY, kAmW - 4.4f, kBoxH, "SPACE", awLavender);
 		const char* sp[4] = {"GEODE", "GLOW", "DISTANCE", "CLARITY"};
@@ -326,14 +343,14 @@ struct AmetistaWidget : ModuleWidget {
 		labels->box.size = box.size;
 		addChild(labels);
 
-		addParam(createParamCentered<AwKnob>(mm2px(Vec(kSideL, 31.0f)), module, Ametista::CHIMES_PARAM));
-		addParam(createParamCentered<AwKnob>(mm2px(Vec(kSideR, 31.0f)), module, Ametista::REFRACTION_PARAM));
-		addParam(createParamCentered<AwKnobSmall>(mm2px(Vec(kSideL, 44.3f)), module, Ametista::CHIME_LEVEL_PARAM));
-		addParam(createParamCentered<AwKnobSmall>(mm2px(Vec(kSideR, 44.3f)), module, Ametista::CHIME_OCT_PARAM));
+		addParam(createParamCentered<AwKnob>(mm2px(Vec(kSideL, kSideKnobY)), module, Ametista::CHIMES_PARAM));
+		addParam(createParamCentered<AwKnob>(mm2px(Vec(kSideR, kSideKnobY)), module, Ametista::REFRACTION_PARAM));
+		addParam(createParamCentered<AwKnobSmall>(mm2px(Vec(kSideL, kSideLabel2Y + 6.1f)), module, Ametista::CHIME_LEVEL_PARAM));
+		addParam(createParamCentered<AwSwitch3>(mm2px(Vec(kSideR, kSideLabel2Y + 7.1f)), module, Ametista::CHIME_OCT_PARAM));
 		addParam(createParamCentered<AwToggle>(mm2px(Vec(9.6f, kRowY)), module, Ametista::CRYSTALLIZE_PARAM));
 		addInput(createInputCentered<AwPortIn>(mm2px(Vec(20.4f, kRowY)), module, Ametista::CRYSTALLIZE_INPUT));
 		addParam(createParamCentered<AwKnobLarge>(mm2px(Vec(kAmC, kRowY)), module, Ametista::SHIMMER_PARAM));
-		addParam(createParamCentered<AwKnobSmall>(mm2px(Vec(66.8f, kRowY)), module, Ametista::INTERVAL_PARAM));
+		addParam(createParamCentered<AwButton>(mm2px(Vec(66.8f, kRowY)), module, Ametista::INTERVAL_BUTTON_PARAM));
 		addParam(createParamCentered<AwKnob>(mm2px(Vec(80.2f, kRowY)), module, Ametista::MIX_PARAM));
 
 		const int sp[4] = {Ametista::GEODE_PARAM, Ametista::GLOW_PARAM, Ametista::DISTANCE_PARAM, Ametista::CLARITY_PARAM};

@@ -160,10 +160,10 @@ An ethereal shimmer reverb with glass chimes tuned to what you play.
 | CHIMES | how often glass bells ring on the notes that come in (CV input) |
 | LEVEL | how loud the chimes are |
 | REFRACTION | stereo spread of the chimes |
-| OCTAVE | register of the chimes: low, middle, high |
+| OCTAVE | switch: register of the chimes (up = high, middle, down = low) |
 | CRYSTALLIZE | button and gate input: holds the tail forever, with a soft entry |
 | SHIMMER | how much of the tail climbs (CV input) |
-| INTERVAL | octave, fifth, octave + fifth, octave below |
+| INTERVAL | button: octave → fifth → octave + fifth → octave below (the name is shown on the screen) |
 | MIX | half way: dry and tail both full · full turn: mostly tail |
 | GEODE | size of the space |
 | GLOW | decay (0.6 … 40 s) |

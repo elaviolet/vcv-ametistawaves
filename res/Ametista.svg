@@ -28,7 +28,6 @@
   <circle cx="5.31" cy="124.31" r="0.13" fill="#a970ff" fill-opacity="0.66"/>
   <circle cx="5.24" cy="118.30" r="0.09" fill="#a970ff" fill-opacity="0.67"/>
   <circle cx="59.87" cy="52.03" r="0.09" fill="#c9a0ff" fill-opacity="0.52"/>
-  <circle cx="88.78" cy="29.34" r="0.13" fill="#e2ccff" fill-opacity="0.65"/>
   <circle cx="5.22" cy="113.45" r="0.2" fill="#ff9ae6" fill-opacity="0.83"/>
   <circle cx="20.79" cy="52.56" r="0.26" fill="#ff9ae6" fill-opacity="0.53"/>
   <circle cx="47.47" cy="7.61" r="0.13" fill="#e2ccff" fill-opacity="0.71"/>
@@ -45,7 +44,6 @@
   <circle cx="84.87" cy="63.38" r="0.13" fill="#ff9ae6" fill-opacity="0.28"/>
   <circle cx="22.02" cy="115.29" r="0.11" fill="#e2ccff" fill-opacity="0.46"/>
   <circle cx="1.43" cy="16.34" r="0.16" fill="#c9a0ff" fill-opacity="0.47"/>
-  <circle cx="80.73" cy="48.80" r="0.11" fill="#c9a0ff" fill-opacity="0.72"/>
   <circle cx="78.75" cy="107.30" r="0.16" fill="#ff9ae6" fill-opacity="0.39"/>
   <circle cx="7.87" cy="52.12" r="0.26" fill="#e2ccff" fill-opacity="0.85"/>
   <circle cx="1.87" cy="111.07" r="0.2" fill="#c9a0ff" fill-opacity="0.64"/>
@@ -89,8 +87,6 @@
   <circle cx="72.81" cy="53.92" r="0.11" fill="#e2ccff" fill-opacity="0.63"/>
   <path d="M58.11 52.72 L58.26 53.26 L58.79 53.41 L58.26 53.56 L58.11 54.09 L57.96 53.56 L57.42 53.41 L57.96 53.26Z" fill="#c9a0ff" fill-opacity="0.69"/>
   <circle cx="58.11" cy="53.41" r="0.62" fill="#c9a0ff" fill-opacity="0.08"/>
-  <path d="M14.30 40.91 L14.54 41.75 L15.39 41.99 L14.54 42.23 L14.30 43.08 L14.06 42.23 L13.22 41.99 L14.06 41.75Z" fill="#c9a0ff" fill-opacity="0.48"/>
-  <path d="M7.00 36.42 L7.21 37.17 L7.96 37.38 L7.21 37.59 L7.00 38.34 L6.79 37.59 L6.04 37.38 L6.79 37.17Z" fill="#e2ccff" fill-opacity="0.71"/>
   </g>
   <rect x="0.4" y="0.4" width="90.64" height="127.7" rx="1.2" fill="none" stroke="#a970ff" stroke-opacity="0.25" stroke-width="0.3"/>
   <line fill="none" x1="28" y1="10.6" x2="63.44" y2="10.6" stroke="#ff7ad9" stroke-opacity="0.35" stroke-width="0.2"/>
