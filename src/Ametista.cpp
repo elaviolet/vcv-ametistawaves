@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Daniela Bevilacqua - Ametista Waves
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Amethysta · an ethereal shimmer reverb (see dsp/AmetistaReverb.hpp).
+// Ametista · an ethereal shimmer reverb (see dsp/AmetistaReverb.hpp).
 // Names: GEODE = size, GLOW = decay, DISTANCE = pre-delay, CLARITY = tone,
 // MIST = density of the tail, HAZE = slow ensemble on the tail,
 // CHIMES = glass bells, REFRACTION = their stereo spread, CRYSTALLIZE = freeze.
@@ -283,7 +283,7 @@ struct AmetistaLabels : TransparentWidget {
 		NVGcontext* vg = args.vg;
 		NVGcolor label = nvgTransRGBA(awLilac, 200);
 		NVGcolor out = nvgTransRGBA(awMagenta, 230);
-		awTitle(vg, font, kAmC, "AMETHYSTA", 0.25f);
+		awTitle(vg, font, kAmC, "AMETISTA", 0.25f);
 		// beside the screen: the chimes and their spread
 		awText(vg, font, 7.2f, label, Vec(kSideL, 23.4f), "CHIMES");
 		awText(vg, font, 7.2f, label, Vec(kSideR, 23.4f), "REFRACTION");
@@ -351,4 +351,4 @@ struct AmetistaWidget : ModuleWidget {
 	}
 };
 
-Model* modelAmetista = createModel<Ametista, AmetistaWidget>("Amethysta");
+Model* modelAmetista = createModel<Ametista, AmetistaWidget>("Ametista");

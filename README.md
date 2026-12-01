@@ -2,18 +2,18 @@
 
 [VCV Rack](https://vcvrack.com/) modules · [ametistawaves.com](https://ametistawaves.com/)
 
-<p align="center"><img src="docs/ametista-waves-modules.png" alt="Ametista Waves modules: Celestia, Stellar Mandala, Harmono, Venus Rose, Blank, Alchimia, Amethysta" width="900"></p>
+<p align="center"><img src="docs/ametista-waves-modules.png" alt="Ametista Waves modules: Celestia, Stellar Mandala, Harmono, Venus Rose, Blank, Alchimia, Ametista" width="900"></p>
 
 VCV Rack modules where sound meets sacred geometry: chords drawn as mandalas, progressions on the circle of fifths, a harmonograph, an ethereal filter, a shimmer reverb and the dance of Venus. Stellar Mandala is tuned to A = 432 Hz by default (A = 440 Hz in its menu).
 
-**A first patch:** Celestia ROOT → V/OCT, CHORD → CHORD and TRIG → TRIG of Stellar Mandala; MIX L/R of Stellar Mandala → Alchimia → Amethysta → your mixer. Put Harmono right next to Stellar Mandala to see the chord.
+**A first patch:** Celestia ROOT → V/OCT, CHORD → CHORD and TRIG → TRIG of Stellar Mandala; MIX L/R of Stellar Mandala → Alchimia → Ametista → your mixer. Put Harmono right next to Stellar Mandala to see the chord.
 
 ## Contents
 - [Stellar Mandala](#stellar-mandala) · spatial chord oscillator
   - [Harmono](#harmono) · harmonograph expander for Stellar Mandala
 - [Celestia](#celestia) · chord progression sequencer
 - [Alchimia](#alchimia) · ethereal stereo filter
-- [Amethysta](#amethysta) · shimmer reverb with glass chimes
+- [Ametista](#ametista) · shimmer reverb with glass chimes
 - [Venus Rose](#venus-rose) · the 8-year dance of Venus and Earth
 - [Blank 8 HP](#blank-8-hp)
 - [Build](#build) · [Support](#support) · [License](#license) · [Credits](#credits)
@@ -149,11 +149,11 @@ An ethereal stereo filter: a warm drive, a classic morphing filter, then a colou
 
 Inputs IN L / IN R (mono if only L is patched; polyphonic cables are summed), outputs OUT L / OUT R.
 
-## Amethysta
+## Ametista
 
 An ethereal shimmer reverb with glass chimes tuned to what you play.
 
-<p align="center"><img src="docs/amethysta.png" alt="Amethysta panel" width="270"></p>
+<p align="center"><img src="docs/ametista.png" alt="Ametista panel" width="270"></p>
 
 | | |
 |---|---|
@@ -231,5 +231,5 @@ If you enjoy these modules, you can support my work ✦ [ko-fi.com/ametistawaves
 [GNU GPL v3.0 or later](LICENSE)
 
 ## Credits
-- **[DaisySP](https://github.com/electro-smith/DaisySP)** by [Electrosmith](https://electro-smith.com/): Amethysta uses its pitch shifter (with its delay line and phasor) for the shimmer. Copyright (c) 2020 Electrosmith, Corp., released under the [MIT license](src/dsp/daisysp/LICENSE). The files are included unchanged in [`src/dsp/daisysp`](src/dsp/daisysp).
+- **[DaisySP](https://github.com/electro-smith/DaisySP)** by [Electrosmith](https://electro-smith.com/): Ametista uses its pitch shifter (with its delay line and phasor) for the shimmer. Copyright (c) 2020 Electrosmith, Corp., released under the [MIT license](src/dsp/daisysp/LICENSE). The files are included unchanged in [`src/dsp/daisysp`](src/dsp/daisysp).
 - **[Raleway](https://fonts.google.com/specimen/Raleway)**, the panel font, under the [SIL Open Font License](shared/res/fonts/OFL.txt).

@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Daniela Bevilacqua - Ametista Waves
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Amethysta · an ethereal shimmer reverb.
+// Ametista · an ethereal shimmer reverb.
 //
 //   in -> DISTANCE (pre-delay) -> diffusion -> DAWN (long all-pass: slow onset)
 //      -> GEODE: 8-line feedback delay network (Householder mixing, CLARITY damping,
