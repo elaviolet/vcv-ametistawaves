@@ -6,7 +6,7 @@ New modules:
 - **Harmono**: harmonograph expander for Stellar Mandala; draws the chord as pendulums (lateral, rotary, contrary), JUST for pure ratios, X/Y inputs as a scope.
 - **Celestia**: chord progression sequencer on the circle of fifths; 13 progressions with their modes, classic / seventh / ethereal colours, VARY, cosmic tuning (menu).
 - **Alchimia**: ethereal stereo filter; warm drive, LP/BP/HP morph with V/oct cutoff and FM, then Luna, Sol, Aether and the circling Ouroboros echo, raised together by Elixir.
-- **Ametista**: ethereal shimmer reverb with glass chimes tuned to the input, Dawn, Radiance, Mist, Haze and Crystallize (freeze).
+- **Amethysta**: ethereal shimmer reverb with glass chimes tuned to the input, Dawn, Radiance, Mist, Haze and Crystallize (freeze).
 - **Blank 8 HP**.
 
 Venus Rose:

@@ -58,23 +58,22 @@
       "manualUrl": "https://github.com/elaviolet/vcv-ametistawaves#alchimia"
     },
     {
-      "slug": "Ametista",
-      "name": "Ametista",
+      "slug": "Amethysta",
+      "name": "Amethysta",
       "description": "Ethereal shimmer reverb: a tail that climbs by octaves or fifths, glass chimes tuned to what you play, and Crystallize to freeze the sound",
       "tags": [
         "Effect",
         "Reverb",
-        "Pitch shifter",
         "Visual"
       ],
-      "manualUrl": "https://github.com/elaviolet/vcv-ametistawaves#ametista"
+      "manualUrl": "https://github.com/elaviolet/vcv-ametistawaves#amethysta"
     },
     {
       "slug": "VenusRose",
       "name": "Venus Rose",
       "description": "Orbital modulator: the 8-year dance of Venus and Earth as X/Y, nearness, meetings, morning star, retrograde, a sky melody and a stereo planetary drone",
       "tags": [
-        "LFO",
+        "Low-frequency oscillator",
         "Function generator",
         "Sequencer",
         "Oscillator",

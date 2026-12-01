@@ -11,7 +11,7 @@ FLAGS += -I$(SHARED)/src
 $(shell mkdir -p res/components res/fonts; cp -f $(SHARED)/res/components/*.svg res/components/; cp -f $(SHARED)/res/fonts/*.ttf $(SHARED)/res/fonts/*.txt res/fonts/ 2>/dev/null)
 
 SOURCES += $(wildcard src/*.cpp)
-# DaisySP pieces used by Ametista: pitch shifter, delay line, phasor (MIT, see src/dsp/daisysp/LICENSE)
+# DaisySP pieces used by Amethysta: pitch shifter, delay line, phasor (MIT, see src/dsp/daisysp/LICENSE)
 SOURCES += $(wildcard src/dsp/daisysp/*/*.cpp)
 FLAGS += -Isrc/dsp/daisysp -Isrc/dsp/daisysp/Utility
 
