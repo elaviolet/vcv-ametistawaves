@@ -1,6 +1,6 @@
 # Ametista Waves
 
-[VCV Rack](https://vcvrack.com/) modules · [ametistawaves.com](https://ametistawaves.com/)
+[VCV Rack](https://vcvrack.com/) modules · [VCV Library](https://library.vcvrack.com/?brand=Ametista%20Waves) · [ametistawaves.com](https://ametistawaves.com/crystal-circuits/vcv-rack/ametista-waves)
 
 <p align="center"><img src="docs/ametista-waves-modules.png" alt="Ametista Waves modules: Celestia, Stellar Mandala, Harmono, Venus Rose, Blank, Alchimia, Ametista" width="900"></p>
 
@@ -16,13 +16,19 @@ VCV Rack modules where sound meets sacred geometry: chords drawn as mandalas, pr
 - [Ametista](#ametista) · shimmer reverb with glass chimes
 - [Venus Rose](#venus-rose) · the 8-year dance of Venus and Earth
 - [Blank 8 HP](#blank-8-hp)
-- [Build](#build) · [Support](#support) · [License](#license) · [Credits](#credits)
+- [Build](#build) · [Support](#support) · [License](#license) · [Credits](#credits--inspirations)
 
 ## Stellar Mandala
 
-A spatial polyphonic chord oscillator. One note in, a chord out: every voice is a mandala of circles turning on circles, and the mandala *is* the sound (horizontal position → left, vertical → right). Each circle is a harmonic: a mandala with N petals only holds the harmonics 1 + k·N, so the symmetry chooses the timbre. The screen draws exactly what you hear.
+A spatial polyphonic chord oscillator. One note in, a chord out: every voice is a mandala of circles turning on circles, and the mandala *is* the sound (horizontal position → left, vertical → right). Each circle is a harmonic: a mandala with N petals only holds the harmonics 1 + k·N, so the symmetry chooses the timbre. The screen draws each voice exactly as it sounds.
 
 <p align="center"><img src="docs/stellar-mandala.png" alt="Stellar Mandala panel" width="420"></p>
+
+**The drawing is the sound.** Choose SINGLE (TYPE all the way right), set WIDTH, BINAURAL, DRIFT and BREATH to 0, and patch MIX L → X and MIX R → Y of Harmono (or of any scope in X/Y mode): the same mandala appears. With a chord the outputs carry the sum of the voices, so the scope shows a tangle: to see the chord, use Harmono without X/Y cables.
+
+<p align="center"><img src="docs/stellar-mandala-scope.png" alt="Stellar Mandala with MIX L and R patched into the X and Y inputs of Harmono: the same mandala on both screens" width="600"></p>
+
+✦ The studies behind this module: [The Mandala Inside a Note](https://ametistawaves.com/harmonic-spheres/the-mandala-inside-a-note) · play it in the browser: [Mandala Synthesis](https://ametistawaves.com/playable-cosmos/mandala-synthesis)
 
 ### Views (switch, top left)
 | | |
@@ -92,6 +98,8 @@ A harmonograph, as an expander: place it **directly on the right of Stellar Mand
 <p align="center"><img src="docs/harmono.png" alt="Harmono panel" width="180"></p>
 
 A pure ratio (3:2, 5:4…) closes the figure and it stands still; an equal-tempered interval is slightly off, never closes, and the figure turns at the speed of the beating. The screen shows the ratio and how far the interval is from pure, in cents.
+
+✦ The study behind this module: [The Shape of the Fifth](https://ametistawaves.com/harmonic-spheres/the-shape-of-the-fifth)
 
 | | |
 |---|---|
@@ -183,6 +191,8 @@ Every 8 years Earth makes 8 orbits and Venus 13: they meet 5 times, and Venus dr
 
 <p align="center"><img src="docs/venus-rose.png" alt="Venus Rose panel" width="180"></p>
 
+✦ There is also a [Venus Rose web instrument](https://ametistawaves.com/playable-cosmos/venus-rose): a separate instrument to play by touch and listen to, with its own drone, gongs and melodies. The module turns the same cycle into voltages for your patch.
+
 ### Controls
 | | |
 |---|---|
@@ -230,6 +240,10 @@ If you enjoy these modules, you can support my work ✦ [ko-fi.com/ametistawaves
 ## License
 [GNU GPL v3.0 or later](LICENSE)
 
-## Credits
+## Credits & inspirations
+The ideas and books these modules draw on:
+- **Frank A. Farris**, [Wheels on Wheels on Wheels: Surprising Symmetry](https://scholarcommons.scu.edu/math_compsci/5) (Mathematics Magazine, 1996): the rule behind the petals of Stellar Mandala (circles turning 1 + k·N times give N-fold symmetry).
+- **Anthony Ashton**, *Harmonograph: A Visual Guide to the Mathematics of Music* (Wooden Books): the pendulums of Harmono.
+- **Hans Cousto**, *The Cosmic Octave*: the planet tones of Celestia and the drone of Venus Rose.
 - **[DaisySP](https://github.com/electro-smith/DaisySP)** by [Electrosmith](https://electro-smith.com/): Ametista uses its pitch shifter (with its delay line and phasor) for the shimmer. Copyright (c) 2020 Electrosmith, Corp., released under the [MIT license](src/dsp/daisysp/LICENSE). The files are included unchanged in [`src/dsp/daisysp`](src/dsp/daisysp).
 - **[Raleway](https://fonts.google.com/specimen/Raleway)**, the panel font, under the [SIL Open Font License](shared/res/fonts/OFL.txt).
