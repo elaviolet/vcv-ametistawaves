@@ -21,6 +21,7 @@
 #include <vector>
 #include <algorithm>
 #include <cstdint>
+#include <cstring>
 #include "Effects/pitchshifter.h"
 
 namespace aw {
@@ -156,8 +157,12 @@ struct AmetistaReverb {
 			mistAp[i].init((int) (kMistMs[i] * 0.001f * sr) + 4);
 			mistAp[i].len = (int) (kMistMs[i] * 0.001f * sr);
 		}
-		shiftA.Init(sr); shiftA.SetFun(0.f);
-		shiftB.Init(sr); shiftB.SetFun(0.f);
+		// DaisySP's PitchShifter::Init() leaves some members unset (transpose_, the random
+		// modulation, prev_phs_*) and reads transpose_ itself: on memory that is not zeroed
+		// the output turned NaN. So zero it first, where it is (no temporary copy):
+		// safe because it only holds numbers and arrays.
+		std::memset((void*) &shiftA, 0, sizeof(shiftA)); shiftA.Init(sr); shiftA.SetFun(0.f);
+		std::memset((void*) &shiftB, 0, sizeof(shiftB)); shiftB.Init(sr); shiftB.SetFun(0.f);
 		lastInterval = -1;
 		hzL.init((int) (0.05f * sr)); hzR.init((int) (0.05f * sr));
 		for (Chime& c : chime) c.on = false;
