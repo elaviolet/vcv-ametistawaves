@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.1.1
+- Ametista: fixed silent/NaN output on some systems (DaisySP PitchShifter state was not fully initialised).
+
 ## 2.1.0
 New modules:
 - **Stellar Mandala**: spatial polyphonic chord oscillator; every voice is a mandala of circles turning on circles, drawn as it sounds. Views TRACE, SPIRO, YANTRA; chord, strum or arpeggio with pad; voices orbiting around the listener; binaural beat; A = 432 Hz tuning (menu).
