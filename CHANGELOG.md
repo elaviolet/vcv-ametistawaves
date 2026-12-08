@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.2
+Ametista, chimes:
+- Fixed: the chimes could ring notes a semitone away from what was playing. With a single note (a sine, a plucked guitar string) they added the two neighbouring semitones (e.g. A gave A, A# and G#). Now they ring only the notes really present: strong enough, and never a semitone next to a stronger one. A single note gets its fifth (already inside it, third harmonic), so cascades keep their variety.
+- Fixed: notes below C3 (131 Hz) and above B5 (988 Hz) were not heard, so a low sine (e.g. A 110 Hz) or a high one (e.g. C6) gave wrong notes. The analysis now listens from C2 (65 Hz) to B7 (3951 Hz).
+- Fixed: a quieter note inside a chord could be left out. Notes down to about a quarter of the loudest one are now kept.
+- Fixed: the chimes did not always follow the input tuning: with pure tones at A = 432 Hz they stayed at 440 and rang about 31 cents sharp. They now follow the tuning of what comes in (432, 440 or any other) within half a cent.
+- Unchanged: the chimes use up to three notes (with larger chords, the three strongest); noise and unpitched sounds still give random notes.
+
 ## 2.1.1
 - Ametista: fixed silent/NaN output on some systems (DaisySP PitchShifter state was not fully initialised).
 

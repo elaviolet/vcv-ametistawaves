@@ -9,9 +9,11 @@
 //      -> stereo taps -> HAZE (slow three-voice ensemble on the tail) -> out
 //   SHIMMER : part of the tail goes through pitch shifters (INTERVAL: octave, fifth,
 //             octave + fifth, octave below) and back into the network.
-//   CHIMES  : synthesised glass bells (pure partials 1, 2.01, 4.03), tuned to the pitch
-//             classes found in the input every 0.1 s. Each event is a single bell, a
-//             cascade (a run across the found notes) or a quick tinkle (short repeated bells).
+//   CHIMES  : synthesised glass bells (pure partials 1, 2.01, 4.03), tuned to the notes
+//             really present in the input (listened from C2 to B7 every 0.1 s, following its
+//             tuning: 432, 440 or anything else; a single note gets its fifth).
+//             Each event is a single bell, a cascade (a run across the found notes)
+//             or a quick tinkle (short repeated bells).
 //             REFRACTION spreads them across the stereo field; they are reverberated too.
 //   CRYSTALLIZE (freeze): no input, no loss: the tail is held.
 //
@@ -88,7 +90,8 @@ struct AmetistaReverb {
 	static const int N = 8;
 	static const int kChimes = 20;
 	static const int kPending = 24;
-	static const int kNotes = 36;    // analysis: C3 ... B5
+	static const int kNotes = 72;    // analysis: C2 ... B7
+	static const int kAna = 4096;    // analysis buffer: ~340 ms at 12 kHz
 	float sr = 48000.f;
 
 	SimpleDelay pre;
@@ -111,7 +114,7 @@ struct AmetistaReverb {
 	Chime chime[kChimes];
 	PendingBell pending[kPending];
 	uint32_t rng = 22222u;
-	std::vector<float> ana;
+	std::vector<float> ana, anaWin;
 	int anaW = 0, anaDecim = 4, anaCount = 0, anaTimer = 0;
 	float anaAcc = 0.f;
 	float pcEnergy[12] = {};
@@ -168,7 +171,9 @@ struct AmetistaReverb {
 		for (Chime& c : chime) c.on = false;
 		for (PendingBell& b : pending) b.on = false;
 		anaDecim = std::max(1, (int) std::lround(sr / 12000.f));
-		ana.assign(2048, 0.f);
+		ana.assign(kAna, 0.f);
+		anaWin.resize(kAna);
+		for (int i = 0; i < kAna; i++) anaWin[i] = 0.5f - 0.5f * std::cos(6.2831853f * (i + 0.5f) / kAna);
 		anaW = anaCount = anaTimer = 0; anaAcc = 0.f;
 		for (float& e : pcEnergy) e = 0.f;
 	}
@@ -215,38 +220,67 @@ struct AmetistaReverb {
 	// -------------------------------------------------- which notes are coming in
 	void analyse() {
 		const float fs = sr / anaDecim;
-		const int M = 2048;   // ~170 ms at 12 kHz: fine enough to tell 432 from 440
 		float best[3] = {0.f, 0.f, 0.f};
 		float e12[12] = {};
 		for (int det = 0; det < 3; det++) {
 			float cents = tuneCents + (det - 1) * 6.f;
 			for (int k = 0; k < kNotes; k++) {
-				float f = 130.8128f * std::pow(2.f, (k + cents / 100.f) / 12.f);
+				float f = 65.40639f * std::pow(2.f, (k + cents / 100.f) / 12.f);
+				// a window long enough to keep the next semitone apart (low notes need longer),
+				// shaped (Hann) so a note does not spill into its neighbours
+				int M = (int) std::min((float) kAna, std::max(512.f, 3.f * fs / (f * 0.0594631f)));
+				float wstep = (float) kAna / M;
 				float w = 2.f * std::cos(6.2831853f * f / fs);
 				float s1 = 0.f, s2 = 0.f;
+				int start = anaW - M;
 				for (int i = 0; i < M; i++) {
-					float x = ana[(anaW + i) & 2047];
+					float x = ana[(start + i) & (kAna - 1)] * anaWin[(int) (i * wstep)];
 					float s0 = x + w * s1 - s2; s2 = s1; s1 = s0;
 				}
-				float pw = s1 * s1 + s2 * s2 - w * s1 * s2;
+				float pw = (s1 * s1 + s2 * s2 - w * s1 * s2) / ((float) M * M);
 				if (det == 1) e12[k % 12] += pw;
 				best[det] += pw;
 			}
 		}
-		if (best[0] > best[1] * 1.02f && best[0] > best[2]) tuneCents -= 1.5f;
-		else if (best[2] > best[1] * 1.02f && best[2] > best[0]) tuneCents += 1.5f;
+		// follow the tuning of what comes in (432, 440 or anything else): the three listenings,
+		// 6 cents apart, draw a curve whose top says how far off we are
+		float curve = best[0] - 2.f * best[1] + best[2];
+		if (curve < 0.f) {
+			float off = 3.f * (best[0] - best[2]) / curve;   // cents, + = we are too low
+			tuneCents += std::max(-3.f, std::min(3.f, 0.5f * off));
+		}
+		else if (best[0] > best[2]) tuneCents -= 3.f;
+		else if (best[2] > best[0]) tuneCents += 3.f;
 		tuneCents = std::max(-50.f, std::min(50.f, tuneCents));
-		float tot = 1e-9f;
+		float tot = 1e-12f;
 		for (int i = 0; i < 12; i++) tot += e12[i];
-		if (tot > 1e-3f)
+		if (tot > 1e-7f)
 			for (int i = 0; i < 12; i++) pcEnergy[i] = 0.6f * pcEnergy[i] + 0.4f * e12[i] / tot;
+		else
+			for (int i = 0; i < 12; i++) pcEnergy[i] *= 0.6f;   // silence: the found notes fade
 	}
 
 	float noteHz(int pc, int oct) const { oct += chimeOct; return 440.f * std::pow(2.f, (12.f * (oct + 1) + pc + tuneCents / 100.f - 69.f) / 12.f); }
 
-	void strongest(int* idx) const {
+	// the notes really present: strong enough, and never a semitone next to a stronger one
+	// (that would only be the stronger note spilling over). One note alone gets its fifth,
+	// which is already inside it (third harmonic). Returns how many (0 = nothing to play).
+	int pickNotes(int* out) const {
+		int idx[12];
 		for (int i = 0; i < 12; i++) idx[i] = i;
 		std::sort(idx, idx + 12, [&](int a, int b) { return pcEnergy[a] > pcEnergy[b]; });
+		float mx = pcEnergy[idx[0]];
+		if (mx < 0.02f) return 0;
+		int m = 0;
+		for (int i = 0; i < 12 && m < 3; i++) {
+			int pc = idx[i];
+			if (pcEnergy[pc] < 0.06f * mx) break;   // energy: about a quarter of the loudness
+			bool nextToStronger = false;
+			for (int j = 0; j < m; j++) { int d = (pc - out[j] + 12) % 12; if (d == 1 || d == 11) nextToStronger = true; }
+			if (!nextToStronger) out[m++] = pc;
+		}
+		if (m == 1) out[m++] = (out[0] + 7) % 12;
+		return m;
 	}
 
 	void schedule(float wait, float freq, float tau, float amp, float pan) {
@@ -255,34 +289,35 @@ struct AmetistaReverb {
 
 	// one event: a single bell, a cascade across the found notes, or a quick tinkle
 	void chimeEvent() {
-		int idx[12];
-		strongest(idx);
+		int notes[3];
+		int m = pickNotes(notes);
+		if (m == 0) return;
 		float r = rnd();
 		float centre = 0.5f + (rnd() - 0.5f) * refraction;
 		if (r < 0.45f) {   // single bell
 			lastPattern = 0;
-			int pc = idx[(int) (rnd() * 3.f) % 3];
+			int pc = notes[(int) (rnd() * m) % m];
 			schedule(0.f, noteHz(pc, rnd() < 0.6f ? 6 : 7), 0.6f + 1.0f * rnd(), 1.f, centre);
 		}
-		else if (r < 0.78f) {   // cascade: down (or up) through the three notes and two octaves
+		else if (r < 0.78f) {   // cascade: down (or up) through the found notes and two octaves
 			lastPattern = 1;
-			int notes = 4 + (int) (rnd() * 4.f);
+			int count = 4 + (int) (rnd() * 4.f);
 			bool down = rnd() < 0.7f;
 			float step = (0.06f + 0.07f * rnd()) * sr;
 			float pan0 = 0.5f - 0.5f * refraction, pan1 = 0.5f + 0.5f * refraction;
 			if (rnd() < 0.5f) std::swap(pan0, pan1);
-			int pcs[3] = {idx[0], idx[1], idx[2]};
-			std::sort(pcs, pcs + 3);
-			for (int k = 0; k < notes; k++) {
-				int j = down ? (notes - 1 - k) : k;         // position in the run, low to high
-				int pc = pcs[j % 3], oct = 6 + j / 3;
-				float t = notes > 1 ? (float) k / (notes - 1) : 0.f;
+			int pcs[3] = {notes[0], notes[1 % m], notes[2 % m]};
+			for (int i = 0; i < m; i++) for (int j = i + 1; j < m; j++) if (pcs[j] < pcs[i]) std::swap(pcs[i], pcs[j]);   // low to high
+			for (int k = 0; k < count; k++) {
+				int j = down ? (count - 1 - k) : k;         // position in the run, low to high
+				int pc = pcs[j % m], oct = 6 + j / m;
+				float t = count > 1 ? (float) k / (count - 1) : 0.f;
 				schedule(k * step * (1.f + 0.15f * (rnd() - 0.5f)), noteHz(pc, std::min(oct, 7)), 0.5f + 0.7f * rnd(), 0.9f - 0.35f * t, pan0 + (pan1 - pan0) * t);
 			}
 		}
 		else {   // tinkle: short bright bells, quickly repeated, one or two notes
 			lastPattern = 2;
-			int a = idx[0], b = idx[(int) (1 + rnd() * 2.f)];
+			int a = notes[0], b = m > 1 ? notes[1 + (int) (rnd() * (m - 1)) % (m - 1)] : notes[0];
 			int count = 4 + (int) (rnd() * 5.f);
 			float step = (0.045f + 0.03f * rnd()) * sr;
 			for (int k = 0; k < count; k++) {
@@ -321,7 +356,7 @@ struct AmetistaReverb {
 		inEnv += (std::fabs(x) - inEnv) * 0.0005f;
 
 		anaAcc += x;
-		if (++anaCount >= anaDecim) { ana[anaW] = anaAcc / anaDecim; anaW = (anaW + 1) & 2047; anaAcc = 0.f; anaCount = 0; }
+		if (++anaCount >= anaDecim) { ana[anaW] = anaAcc / anaDecim; anaW = (anaW + 1) & (kAna - 1); anaAcc = 0.f; anaCount = 0; }
 		if (++anaTimer >= (int) (0.1f * sr)) { anaTimer = 0; if (chimeRate > 0.f) analyse(); }
 
 		// ---- chimes
