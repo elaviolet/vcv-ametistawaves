@@ -11,7 +11,8 @@
 //             octave + fifth, octave below) and back into the network.
 //   CHIMES  : synthesised glass bells (pure partials 1, 2.01, 4.03), tuned to the notes
 //             really present in the input (listened from C2 to B7 every 0.1 s, following its
-//             tuning: 432, 440 or anything else; a single note gets its fifth).
+//             tuning: 432, 440 or anything else; a single note gets its fifth when it
+//             belongs to the key that has been playing, else its fourth).
 //             Each event is a single bell, a cascade (a run across the found notes)
 //             or a quick tinkle (short repeated bells).
 //             REFRACTION spreads them across the stereo field; they are reverberated too.
@@ -118,6 +119,7 @@ struct AmetistaReverb {
 	int anaW = 0, anaDecim = 4, anaCount = 0, anaTimer = 0;
 	float anaAcc = 0.f;
 	float pcEnergy[12] = {};
+	float keyMem[12] = {};    // the notes heard in the last seconds: the key we are in
 	float tuneCents = 0.f;
 	float inEnv = 0.f;
 
@@ -176,6 +178,7 @@ struct AmetistaReverb {
 		for (int i = 0; i < kAna; i++) anaWin[i] = 0.5f - 0.5f * std::cos(6.2831853f * (i + 0.5f) / kAna);
 		anaW = anaCount = anaTimer = 0; anaAcc = 0.f;
 		for (float& e : pcEnergy) e = 0.f;
+		for (float& e : keyMem) e = 0.f;
 	}
 
 	// once per block of n samples
@@ -251,20 +254,52 @@ struct AmetistaReverb {
 		}
 		else if (best[0] > best[2]) tuneCents -= 3.f;
 		else if (best[2] > best[0]) tuneCents += 3.f;
-		tuneCents = std::max(-50.f, std::min(50.f, tuneCents));
+		// past half a semitone the nearest grid is the next one: move to it (and move what we
+		// remember of the notes with it), so the tuning can follow any detune, slow glides too
+		if (tuneCents > 50.f) {
+			tuneCents -= 100.f;
+			std::rotate(pcEnergy, pcEnergy + 11, pcEnergy + 12);
+			std::rotate(keyMem, keyMem + 11, keyMem + 12);
+		}
+		else if (tuneCents < -50.f) {
+			tuneCents += 100.f;
+			std::rotate(pcEnergy, pcEnergy + 1, pcEnergy + 12);
+			std::rotate(keyMem, keyMem + 1, keyMem + 12);
+		}
 		float tot = 1e-12f;
 		for (int i = 0; i < 12; i++) tot += e12[i];
 		if (tot > 1e-7f)
 			for (int i = 0; i < 12; i++) pcEnergy[i] = 0.6f * pcEnergy[i] + 0.4f * e12[i] / tot;
 		else
 			for (int i = 0; i < 12; i++) pcEnergy[i] *= 0.6f;   // silence: the found notes fade
+		// remember the notes that really sound (not the weaker harmonics of one note), for about
+		// ten seconds: this is the key we are in, without having to name it
+		float mx = 0.f;
+		for (int i = 0; i < 12; i++) mx = std::max(mx, pcEnergy[i]);
+		for (int i = 0; i < 12; i++) {
+			keyMem[i] *= 0.99f;
+			if (mx > 0.02f && pcEnergy[i] >= 0.35f * mx) keyMem[i] += 0.1f * pcEnergy[i];
+		}
+	}
+
+	// is this note part of what has been playing lately? While fewer than three notes have
+	// been heard there is no key yet, so nothing can clash: everything counts as in the key
+	bool inKey(int pc) const {
+		float mx = 0.f;
+		for (int i = 0; i < 12; i++) mx = std::max(mx, keyMem[i]);
+		if (mx <= 0.f) return true;
+		int heard = 0;
+		for (int i = 0; i < 12; i++) if (keyMem[i] >= 0.25f * mx) heard++;
+		return heard < 3 || keyMem[pc] >= 0.25f * mx;
 	}
 
 	float noteHz(int pc, int oct) const { oct += chimeOct; return 440.f * std::pow(2.f, (12.f * (oct + 1) + pc + tuneCents / 100.f - 69.f) / 12.f); }
 
 	// the notes really present: strong enough, and never a semitone next to a stronger one
 	// (that would only be the stronger note spilling over). One note alone gets its fifth,
-	// which is already inside it (third harmonic). Returns how many (0 = nothing to play).
+	// which is already inside it (third harmonic), but only if the fifth belongs to what has
+	// been playing (on the 7th degree of a major scale it does not: B in C major would get F#);
+	// otherwise its fourth, or nothing. Returns how many (0 = nothing to play).
 	int pickNotes(int* out) const {
 		int idx[12];
 		for (int i = 0; i < 12; i++) idx[i] = i;
@@ -279,7 +314,14 @@ struct AmetistaReverb {
 			for (int j = 0; j < m; j++) { int d = (pc - out[j] + 12) % 12; if (d == 1 || d == 11) nextToStronger = true; }
 			if (!nextToStronger) out[m++] = pc;
 		}
-		if (m == 1) out[m++] = (out[0] + 7) % 12;
+		// a weak fifth above the strongest note is its own third harmonic, not a second note:
+		// keep it only if that note belongs to the key
+		if (m == 2 && (out[1] - out[0] + 12) % 12 == 7 && pcEnergy[out[1]] < 0.35f * mx && !inKey(out[1])) m = 1;
+		if (m == 1) {
+			int fifth = (out[0] + 7) % 12, fourth = (out[0] + 5) % 12;
+			if (inKey(fifth)) out[m++] = fifth;
+			else if (inKey(fourth)) out[m++] = fourth;
+		}
 		return m;
 	}
 
