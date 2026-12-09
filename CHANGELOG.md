@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.3
+Ametista, chimes:
+- Chime key memory added. The chimes remember the notes of the last seconds, so a single note only gets its fifth when it belongs to the key being played (e.g. B in C major no longer gets F#; it gets E instead). Key changes are followed too. A single held note, with no key yet, still gets its fifth.
+- The chimes now keep following the input tuning when it moves past half a semitone while playing (e.g. turning a fine-tune knob).
+
 ## 2.1.2
 Ametista, chimes:
 - Fixed: the chimes could ring notes a semitone away from what was playing. With a single note (a sine, a plucked guitar string) they added the two neighbouring semitones (e.g. A gave A, A# and G#). Now they ring only the notes really present: strong enough, and never a semitone next to a stronger one. A single note gets its fifth (already inside it, third harmonic), so cascades keep their variety.
