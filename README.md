@@ -184,6 +184,12 @@ An ethereal shimmer reverb with glass chimes tuned to what you play.
 
 Inputs IN L / IN R (mono if only L is patched; polyphonic cables are summed), outputs OUT L / OUT R.
 
+How the sound travels: the tail grows in the geode, the shimmer climbs back into it, the chimes listen to your notes and ring both into the tail and straight to the output.
+
+![The path of the sound in Ametista](docs/ametista-flow.svg)
+
+Tip: the chimes always follow the notes and the tuning of what comes in (432, 440 or any other). For a tail that stays closer to pitch, keep RADIANCE and HAZE low and use the octave up rather than the octave below.
+
 ## Venus Rose
 
 A module that turns the **8-year dance of Venus and Earth** into modulation, events, a melody and a drone.
