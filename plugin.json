@@ -82,6 +82,13 @@
       "manualUrl": "https://github.com/elaviolet/vcv-ametistawaves#venus-rose"
     },
     {
+      "slug": "Merkaba",
+      "name": "Merkaba",
+      "description": "Sacred geometry oscillator (draft): a dot walks every line of a sacred figure in one unbroken path; the figure turns in space and its shadow is the sound; Genesis grows one figure into the next",
+      "tags": ["Oscillator", "Visual"],
+      "manualUrl": "https://github.com/elaviolet/vcv-ametistawaves#merkaba"
+    },
+    {
       "slug": "Blank8",
       "name": "Blank 8 HP",
       "description": "Ametista Waves blank panel",
