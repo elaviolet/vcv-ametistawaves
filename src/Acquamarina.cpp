@@ -4,7 +4,7 @@
 // Acquamarina · a ping-pong delay over a breathing sea.
 // The echoes bounce left and right like a drop between two walls of glass (dsp/AcquamarinaDelay.hpp).
 // TIME: free (20 ms … 2 s) or, with a CLOCK, a division of the beat. REFRACT: the right side gets
-// shorter (or the other way round), as light bends entering water. DROPS: only the starts of the notes enter the echoes.
+// shorter (or the other way round), as light bends entering water. DROPS: decides how much of each note enters the echoes.
 // DEPTH: each echo sinks deeper and darker. TIDE: a slow sway of the times. SEA: filtered noise in long
 // waves, only while playing. FREEZE: the input closes and the echoes go round for ever.
 #include "plugin.hpp"
@@ -73,7 +73,7 @@ struct Acquamarina : Module {
 		configParam(FEEDBACK_PARAM, 0.f, 1.f, 0.45f, "Feedback (how many times the drop bounces)", "%", 0.f, 105.f);
 		configParam(MIX_PARAM, 0.f, 1.f, 0.4f, "Mix (dry … only water)", "%", 0.f, 100.f);
 		configParam(REFRACT_PARAM, -1.f, 1.f, 0.3f, "Refract (centre: both sides alike; right: the left echo waits longer; left: the right one does)", "%", 0.f, 100.f);
-		configParam(DROPS_PARAM, 0.f, 1.f, 0.3f, "Drops (only the starts of the notes enter the echoes)", "%", 0.f, 100.f);
+		configParam(DROPS_PARAM, 0.f, 1.f, 0.3f, "Drops (how much of each note enters the echoes)", "%", 0.f, 100.f);
 		configParam(DEPTH_PARAM, 0.f, 1.f, 0.4f, "Depth (each echo sinks deeper and darker)", "%", 0.f, 100.f);
 		configParam(TIDE_PARAM, 0.f, 1.f, 0.2f, "Tide (a slow sway of the echo times)", "%", 0.f, 100.f);
 		configParam(SEA_PARAM, 0.f, 1.f, 0.2f, "Sea (filtered noise in long waves, only while playing)", "%", 0.f, 100.f);

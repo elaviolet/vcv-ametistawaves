@@ -242,7 +242,7 @@ A ping-pong delay over a breathing sea. The echoes bounce left and right like a 
 | TIME | the time between the echoes, 20 ms … 2 s. With a CLOCK (one pulse = one beat) it becomes a division: 1/16, 1/8T, 1/16., 1/8, 1/4T, 1/8., 1/4, 1/2T, 1/4., 1/2, 1/2., 1 bar (CV input) |
 | FEEDBACK | how many times the echoes bounce; near the top they ring for a very long time, gently held (CV input) |
 | MIX | dry … only water |
-| DROPS | only the starts of the notes enter the echoes: the notes ring once, the echoes repeat their drops (CV input) |
+| DROPS | decides how much of each note enters the echoes: at 0 the whole note, turned up only its start (CV input) |
 | REFRACT | centre: both sides wait the same time · turned one way, the left echo waits longer and the right one shorter · turned the other way, the opposite. A whole round (left + right) always lasts twice TIME, so the ping-pong stays on the clock (CV input, ±5 V) |
 | DEPTH | each echo sinks deeper and darker |
 | TIDE | a slow sway of the echo times: a soft vibrato and chorus, like seeing through moving water (CV input) |
