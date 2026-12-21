@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.0
+New modules:
+- **Merkaba**: sacred geometry oscillator. A point walks the lines of 28 figures (circles, stars, spirals, solids, rings in space) and its shadow is the sound; GENESIS plays the sequence from the vesica to the merkaba (STEP or GLIDE), NUMBER turns the figure into rosettes, SPIN and AXIS turn it in space, LIGHT adds up to seven dots of light, MASTER tunes them in harmony (11, 22, 33). SHAPE: a slow LFO that walks the same figure. A = 432 Hz tuning (menu).
+- **Acquamarina**: ping-pong delay over a breathing sea. TIME free or divided from a CLOCK, FEEDBACK, DROPS (only the starts of the notes enter the echoes), REFRACT (one side waits longer, the round stays on time), DEPTH, TIDE, SEA (three slow waves of filtered noise while you play) and FREEZE.
+
+Documentation:
+- README sections for Merkaba and Acquamarina, with the path of the sound of Acquamarina.
+
 ## 2.1.3
 Ametista, chimes:
 - Chime key memory added. The chimes remember the notes of the last seconds, so a single note only gets its fifth when it belongs to the key being played (e.g. B in C major no longer gets F#; it gets E instead). Key changes are followed too. A single held note, with no key yet, still gets its fifth.

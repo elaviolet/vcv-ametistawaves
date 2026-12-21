@@ -12,5 +12,7 @@ void init(Plugin* p) {
 	p->addModel(modelAlchemy);
 	p->addModel(modelCelestia);
 	p->addModel(modelHarmono);
+	p->addModel(modelMerkaba);
+	p->addModel(modelAcquamarina);
 	p->addModel(modelBlank8);
 }

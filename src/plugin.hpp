@@ -13,6 +13,8 @@ extern Model* modelAmetista;
 extern Model* modelAlchemy;
 extern Model* modelCelestia;
 extern Model* modelHarmono;
+extern Model* modelMerkaba;
+extern Model* modelAcquamarina;
 extern Model* modelBlank8;
 
 #include "AwComponents.hpp"
