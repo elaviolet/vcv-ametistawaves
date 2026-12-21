@@ -290,6 +290,40 @@ inline std::vector<V3> ringOf(double r, int n, double off = kTau / 4) {
 	for (int i = 0; i < n; i++) { double a = off + i * kTau / n; o.push_back(v3(r * std::cos(a), r * std::sin(a))); }
 	return o;
 }
+// a figure with n-fold symmetry walked in order, like the hands of a clock: one unit (an open piece of path
+// that starts at P and ends at P turned by 1/n of a circle) repeated n times, each copy turned a little more.
+// Every unit takes the same share of the note, so NUMBER turns each copy by the same step:
+// the rosette comes out regular instead of lopsided.
+inline void arcPts(std::vector<V3>& pts, V3 c, double r, double t0, double t1) {
+	int n = std::max(4, (int) std::ceil(std::fabs(t1 - t0) / 0.02));
+	for (int k = (pts.empty() ? 0 : 1); k <= n; k++) {
+		double t = t0 + (t1 - t0) * k / n;
+		pts.push_back(c + v3(std::cos(t), std::sin(t)) * r);
+	}
+}
+inline Path turned(const std::vector<V3>& unitPts, int n) {
+	Path out;
+	for (int k = 0; k < n; k++) {
+		double a = kTau * k / n, ca = std::cos(a), sa = std::sin(a);
+		for (size_t i = (k == 0 ? 0 : 1); i < unitPts.size(); i++) {
+			const V3& q = unitPts[i];
+			out.pts.push_back(v3(q.x * ca - q.y * sa, q.x * sa + q.y * ca, q.z));
+		}
+	}
+	return out;
+}
+// Seed of life in order: a sixth of the middle circle, from one petal centre to the next, then the whole
+// petal around the first of them (it passes through the next centre, where the next sixth begins)
+inline Path seedInOrder() {
+	const double a0 = kTau / 4, a1 = a0 + kTau / 6;
+	V3 c0 = v3(std::cos(a0), std::sin(a0)), c1 = v3(std::cos(a1), std::sin(a1));
+	std::vector<V3> u;
+	arcPts(u, v3(0, 0), 1, a0, a1);
+	double s = std::atan2(c1.y - c0.y, c1.x - c0.x);
+	arcPts(u, c0, 1, s, s + kTau);
+	return turned(u, 6);
+}
+
 inline std::vector<Shape> starLines(int n, int q) {
 	std::vector<V3> v = ringOf(1, n);
 	std::vector<Shape> s;
@@ -319,7 +353,7 @@ inline std::vector<Figure> figures() {
 	std::vector<Figure> F;
 	// circles
 	F.push_back({"Vesica piscis", "CIRCLES", [] { return flat({circle(v3(-0.5, 0), 1), circle(v3(0.5, 0), 1)}); }});
-	F.push_back({"Seed of life", "CIRCLES", [] { std::vector<Shape> s{circle(v3(0, 0), 1)}; for (V3 c : ringOf(1, 6)) s.push_back(circle(c, 1)); return flat(s); }});
+	F.push_back({"Seed of life", "CIRCLES", [] { return seedInOrder(); }});   // walked in order (regular with NUMBER)
 	F.push_back({"Egg of life", "CIRCLES", [] { std::vector<Shape> s{circle(v3(0, 0), 1)}; for (V3 c : ringOf(2, 6)) s.push_back(circle(c, 1)); return flat(s); }});
 	F.push_back({"Flower of life", "CIRCLES", [] {
 		std::vector<Shape> s;

@@ -4,16 +4,18 @@
 
 <p align="center"><img src="docs/ametista-waves-modules.png" alt="Ametista Waves modules: Celestia, Stellar Mandala, Harmono, Venus Rose, Blank, Alchimia, Ametista" width="900"></p>
 
-VCV Rack modules where sound meets sacred geometry: chords drawn as mandalas, progressions on the circle of fifths, a harmonograph, an ethereal filter, a shimmer reverb and the dance of Venus. Stellar Mandala is tuned to A = 432 Hz by default (A = 440 Hz in its menu).
+VCV Rack modules where sound meets sacred geometry: chords drawn as mandalas, an oscillator that sings the lines of sacred figures, progressions on the circle of fifths, a harmonograph, an ethereal filter, a shimmer reverb, a ping-pong delay over the sea and the dance of Venus. Stellar Mandala and Merkaba are tuned to A = 432 Hz by default (A = 440 Hz in their menu).
 
 **A first patch:** Celestia ROOT → V/OCT, CHORD → CHORD and TRIG → TRIG of Stellar Mandala; MIX L/R of Stellar Mandala → Alchimia → Ametista → your mixer. Put Harmono right next to Stellar Mandala to see the chord.
 
 ## Contents
 - [Stellar Mandala](#stellar-mandala) · spatial chord oscillator
   - [Harmono](#harmono) · harmonograph expander for Stellar Mandala
+- [Merkaba](#merkaba) · sacred geometry oscillator
 - [Celestia](#celestia) · chord progression sequencer
 - [Alchimia](#alchimia) · ethereal stereo filter
 - [Ametista](#ametista) · shimmer reverb with glass chimes
+- [Acquamarina](#acquamarina) · ping-pong delay over a breathing sea
 - [Venus Rose](#venus-rose) · the 8-year dance of Venus and Earth
 - [Blank 8 HP](#blank-8-hp)
 - [Build](#build) · [Support](#support) · [License](#license) · [Credits](#credits--inspirations)
@@ -110,6 +112,44 @@ A pure ratio (3:2, 5:4…) closes the figure and it stands still; an equal-tempe
 | AMP | amplitude of the second pendulum |
 | X / Y | patch any two signals (audio or CV, ±5 V) to draw them instead: an X/Y scope with a trail |
 
+## Merkaba
+
+An oscillator that sings sacred geometry. A point of light walks the lines of a figure without lifting the pen, once for every period of the note: what it draws is what you hear. OUT L is the left–right of the point and OUT R its up–down, so with L → X and R → Y of a scope (or of [Harmono](#harmono)) you see the figure.
+
+<p align="center"><img src="docs/merkaba.png" alt="Merkaba panel" width="210"></p>
+
+28 figures in five groups:
+- **Circles**: vesica piscis, seed, egg, flower, fruit, germ and lotus of life
+- **Stars**: hexagram, pentagram, heptagram, enneagram, Metatron's cube (with and without its circles), tree of life
+- **Spirals**: golden, Fibonacci, triple
+- **Solids**: merkaba, tetrahedron, octahedron, icosahedron, dodecahedron, vector equilibrium, 64 tetrahedron
+- **Rings in space**: Genesa, Pentasfera, torus, seed of life on three planes
+
+Each figure has its own colour: few sides and round shapes sound soft, stars and sharp corners sound bright. The note always comes from V/OCT; the figure gives the colour and the space.
+
+| | |
+|---|---|
+| FIGURE | button: next figure (its group and name are shown on the screen) |
+| AXIS | the axis the figure turns around with SPIN: 0 % upright, like a spinning top · 100 % flat, like a wheel |
+| STEP / GLIDE | how GENESIS moves: STEP jumps from one whole figure to the next · GLIDE melts one figure slowly into the next |
+| TUNE | ±24 semitones (starts one octave down: the figures are bright) |
+| SMOOTH | rounds the corners: a softer sound |
+| MASTER | button: off → 11 → 22 → 33. With LIGHT up, the dots sing in harmony: 11 octaves · 22 a pure major chord · 33 the first six harmonics (shown in the corner of the screen) |
+| GENESIS | the sequence vesica → seed → egg → flower → fruit → Metatron → merkaba; turning it (or its CV) plays the sequence (CV input) |
+| NUMBER | 0 … 33: the figure turns on itself this many times during each note. The note stays the same, the harmonics move up and the figure becomes a rosette (CV input) |
+| SPIN | the figure turns in space; left and right = the two directions, faster towards the ends. In the centre it stops and turns back to face you (CV input) |
+| LIGHT | one to seven dots of light walk the figure together, slightly apart in time and in space: a wider, shimmering sound that breathes in time (CV input) |
+
+Inputs: FIGURE (CV: 0–10 V steps through all the figures, from the one chosen with the button), AXIS (CV), V/OCT (0 V = C4), RESET (the dots start the figure again: hard sync).
+
+Outputs:
+- **OUT L / OUT R**: the sound (left–right and up–down of the figure, ±5 V).
+- **SHAPE**: a slow LFO that walks the same figure: 0–10 V, from the point nearest the centre to the furthest. A pentagram gives five peaks, the seed of life six soft waves, a spiral one slow breath. It follows GENESIS and SMOOTH. One turn of the figure takes 2 … 64 s (menu, default 8 s); RESET starts it again. On the screen it is the small star walking on the figure.
+
+Menu: tuning A = 432 Hz (off: A = 440 Hz), speed of the SHAPE LFO.
+
+Tips: flat figures facing you are the purest; turn SPIN and AXIS to hear them in space. GENESIS with STEP and a slow LFO (or SHAPE itself, through an attenuator) walks the whole sequence. The figure drawn by a scope with many dots of LIGHT is a tangle: the scope shows the sum of all the dots, the screen of Merkaba shows the figure.
+
 ## Celestia
 
 A chord progression sequencer on the circle of fifths. Each clock tick counts a beat; after BEATS beats the next chord comes. Built to drive Stellar Mandala, but ROOT and TRIG work with any oscillator.
@@ -190,6 +230,30 @@ How the sound travels: the tail grows in the geode, the shimmer climbs back into
 
 Tip: the chimes always follow the notes and the tuning of what comes in (432, 440 or any other). For a tail that stays closer to pitch, keep RADIANCE and HAZE low and use the octave up rather than the octave below.
 
+## Acquamarina
+
+A ping-pong delay over a breathing sea. The echoes bounce left and right like a ray of light between two walls of glass, a little darker at every bounce, while a soft sea rises and falls under them.
+
+<p align="center"><img src="docs/acquamarina.png" alt="Acquamarina panel" width="270"></p>
+
+| | |
+|---|---|
+| FREEZE | button and gate input: nothing new comes in, the echoes go round for ever |
+| TIME | the time between the echoes, 20 ms … 2 s. With a CLOCK (one pulse = one beat) it becomes a division: 1/16, 1/8T, 1/16., 1/8, 1/4T, 1/8., 1/4, 1/2T, 1/4., 1/2, 1/2., 1 bar (CV input) |
+| FEEDBACK | how many times the echoes bounce; near the top they ring for a very long time, gently held (CV input) |
+| MIX | dry … only water |
+| DROPS | only the starts of the notes enter the echoes: the notes ring once, the echoes repeat their drops (CV input) |
+| REFRACT | centre: both sides wait the same time · turned one way, the left echo waits longer and the right one shorter · turned the other way, the opposite. A whole round (left + right) always lasts twice TIME, so the ping-pong stays on the clock (CV input, ±5 V) |
+| DEPTH | each echo sinks deeper and darker |
+| TIDE | a slow sway of the echo times: a soft vibrato and chorus, like seeing through moving water (CV input) |
+| SEA | a sea of filtered noise in three long waves, only while you play (CV input) |
+
+Inputs CLOCK, IN L / IN R (mono if only L is patched), outputs OUT L / OUT R. Each echo comes out of one side only: the first on the left, the second on the right, and so on.
+
+The screen: the crystal turns faster while the echoes ring and stops with FREEZE; a ray of light bounces between the two walls (REFRACT moves them, DROPS breaks the ray into dashes, DEPTH makes each bounce dimmer and more violet) and each echo lets a small drop fall into the sea. SEA raises the water, TIDE moves it up and down.
+
+![The path of the sound in Acquamarina](docs/acquamarina-flow.svg)
+
 ## Venus Rose
 
 A module that turns the **8-year dance of Venus and Earth** into modulation, events, a melody and a drone.
@@ -251,5 +315,7 @@ The ideas and books these modules draw on:
 - **Frank A. Farris**, [Wheels on Wheels on Wheels: Surprising Symmetry](https://scholarcommons.scu.edu/math_compsci/5) (Mathematics Magazine, 1996): the rule behind the petals of Stellar Mandala (circles turning 1 + k·N times give N-fold symmetry).
 - **Anthony Ashton**, *Harmonograph: A Visual Guide to the Mathematics of Music* (Wooden Books): the pendulums of Harmono.
 - **Hans Cousto**, *The Cosmic Octave*: the planet tones of Celestia and the drone of Venus Rose.
+- **Dominik Chapman and Mick Grierson**, *N-gon Waves: Audio Applications of the Geometry of Regular Polygons in the Time Domain* (ICMC 2014), and **Christoph Hohnerlein, Maximilian Rest and Julius O. Smith III**, *Continuous Order Polygonal Waveform Synthesis* (ICMC 2016): polygonal synthesis, the idea of making sound by walking a shape, behind Merkaba. Also **Hohnerlein, Rest and Julian D. Parker**, *Efficient Anti-aliasing of a Complex Polygonal Oscillator* (DAFx 2017), and **Antonio Argentieri and Francesco Scagliola**, *Arbitrary Polygon Oscillator: Generalizing Polygonal Synthesis to Arbitrary Shapes, Morphing, and Three-Dimensional Polyhedra* (DAFx 2026). Merkaba is my take on it with sacred figures, circles and rings in space.
+- **Derald Langham**: the Genesa, one of the figures of Merkaba. The sequence of GENESIS (vesica, seed, egg, flower, fruit, Metatron, merkaba) follows the "genesis" made popular by **Drunvalo Melchizedek**, *The Ancient Secret of the Flower of Life*.
 - **[DaisySP](https://github.com/electro-smith/DaisySP)** by [Electrosmith](https://electro-smith.com/): Ametista uses its pitch shifter (with its delay line and phasor) for the shimmer. Copyright (c) 2020 Electrosmith, Corp., released under the [MIT license](src/dsp/daisysp/LICENSE). The files are included unchanged in [`src/dsp/daisysp`](src/dsp/daisysp).
 - **[Raleway](https://fonts.google.com/specimen/Raleway)**, the panel font, under the [SIL Open Font License](shared/res/fonts/OFL.txt).

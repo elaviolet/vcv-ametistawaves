@@ -1,7 +1,7 @@
 {
   "slug": "AmetistaWaves",
   "name": "Ametista Waves",
-  "version": "2.1.3",
+  "version": "2.2.0",
   "license": "GPL-3.0-or-later",
   "brand": "Ametista Waves",
   "author": "Daniela Bevilacqua",
@@ -84,9 +84,24 @@
     {
       "slug": "Merkaba",
       "name": "Merkaba",
-      "description": "Sacred geometry oscillator (draft): a dot walks every line of a sacred figure in one unbroken path; the figure turns in space and its shadow is the sound; Genesis grows one figure into the next",
-      "tags": ["Oscillator", "Visual"],
+      "description": "Sacred geometry oscillator: a point walks the lines of a sacred figure and its shadow is the sound; Genesis, rosettes, dots of light in harmony, and an LFO that follows the figure",
+      "tags": [
+        "Oscillator",
+        "Low-frequency oscillator",
+        "Visual"
+      ],
       "manualUrl": "https://github.com/elaviolet/vcv-ametistawaves#merkaba"
+    },
+    {
+      "slug": "Acquamarina",
+      "name": "Acquamarina",
+      "description": "Ping-pong delay over a breathing sea: drops, refraction, depth, tide, freeze, clock divisions",
+      "manualUrl": "https://github.com/elaviolet/vcv-ametistawaves#acquamarina",
+      "tags": [
+        "Delay",
+        "Effect",
+        "Visual"
+      ]
     },
     {
       "slug": "Blank8",
